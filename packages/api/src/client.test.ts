@@ -33,6 +33,26 @@ function respondWith(path: string, response: () => Response) {
 const respondWithJson = (path: string, body: JsonBodyType) =>
   respondWith(path, () => HttpResponse.json(body));
 
+describe("getMarketsByIds", () => {
+  it("requests only the given coins in the selected currency", async () => {
+    const requests = respondWithJson("/coins/markets", [marketsFixture[1]]);
+
+    const coins = await api.getMarketsByIds("eur", ["ethereum", "solana"]);
+
+    const params = new URL(requests[0].url).searchParams;
+    expect(params.get("vs_currency")).toBe("eur");
+    expect(params.get("ids")).toBe("ethereum,solana");
+    expect(coins.map((coin) => coin.id)).toEqual(["ethereum"]);
+  });
+
+  it("makes no request for an empty list", async () => {
+    const requests = respondWithJson("/coins/markets", marketsFixture);
+
+    await expect(api.getMarketsByIds("gbp", [])).resolves.toEqual([]);
+    expect(requests).toHaveLength(0);
+  });
+});
+
 describe("getTopCryptocurrencies", () => {
   it("requests the top ten coins in the selected currency", async () => {
     const requests = respondWithJson("/coins/markets", marketsFixture);
