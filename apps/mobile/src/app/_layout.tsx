@@ -11,7 +11,7 @@ import {
   QueryClient,
   QueryClientProvider,
 } from "@tanstack/react-query";
-import { Stack } from "expo-router";
+import { DarkTheme, Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { AppState, Platform } from "react-native";
@@ -49,6 +49,21 @@ const queryClient = new QueryClient({
   },
 });
 
+// React Navigation's own theme defaults to light. Its background shows behind
+// screens while they slide in and out, and iOS 26 header buttons follow it, so
+// both flashed white against the dark screens.
+const navigationTheme = {
+  ...DarkTheme,
+  colors: {
+    ...DarkTheme.colors,
+    background: theme.colors.background,
+    card: theme.colors.background,
+    text: theme.colors.text,
+    border: theme.colors.border,
+    primary: theme.colors.accent,
+  },
+};
+
 export default function RootLayout() {
   // React Native has no window focus events. Without this, TanStack Query never
   // sees the app come back to the foreground, so stale data (say, a watchlist
@@ -64,45 +79,47 @@ export default function RootLayout() {
     <ApiClientProvider client={apiClient}>
       <WatchlistClientProvider client={watchlistClient}>
         <QueryClientProvider client={queryClient}>
-          <StatusBar style="light" />
-          <Stack
-            screenOptions={{
-              contentStyle: { backgroundColor: theme.colors.background },
-              headerStyle: { backgroundColor: theme.colors.background },
-              headerTintColor: theme.colors.text,
-              headerShadowVisible: false,
-            }}
-          >
-            <Stack.Screen
-              name="index"
-              options={{ headerShown: false, title: "Market overview" }}
-            />
-            <Stack.Screen
-              name="coin/[id]"
-              options={{
-                title: "Coin details",
-                animation: "slide_from_right",
-                gestureEnabled: true,
-                headerBackButtonDisplayMode: "minimal",
+          <ThemeProvider value={navigationTheme}>
+            <StatusBar style="light" />
+            <Stack
+              screenOptions={{
+                contentStyle: { backgroundColor: theme.colors.background },
+                headerStyle: { backgroundColor: theme.colors.background },
+                headerTintColor: theme.colors.text,
+                headerShadowVisible: false,
               }}
-            />
-            <Stack.Screen
-              name="markets"
-              options={{
-                title: "All markets",
-                animation: "slide_from_right",
-                headerBackButtonDisplayMode: "minimal",
-              }}
-            />
-            <Stack.Screen
-              name="search"
-              options={{
-                headerShown: false,
-                presentation: "modal",
-                animation: "slide_from_bottom",
-              }}
-            />
-          </Stack>
+            >
+              <Stack.Screen
+                name="index"
+                options={{ headerShown: false, title: "Market overview" }}
+              />
+              <Stack.Screen
+                name="coin/[id]"
+                options={{
+                  title: "Coin details",
+                  animation: "slide_from_right",
+                  gestureEnabled: true,
+                  headerBackButtonDisplayMode: "minimal",
+                }}
+              />
+              <Stack.Screen
+                name="markets"
+                options={{
+                  title: "All markets",
+                  animation: "slide_from_right",
+                  headerBackButtonDisplayMode: "minimal",
+                }}
+              />
+              <Stack.Screen
+                name="search"
+                options={{
+                  headerShown: false,
+                  presentation: "modal",
+                  animation: "slide_from_bottom",
+                }}
+              />
+            </Stack>
+          </ThemeProvider>
         </QueryClientProvider>
       </WatchlistClientProvider>
     </ApiClientProvider>
