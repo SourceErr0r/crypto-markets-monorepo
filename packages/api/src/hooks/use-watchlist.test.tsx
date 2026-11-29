@@ -16,6 +16,7 @@ import { createWatchlistWrapper } from "./test-wrapper";
 import {
   useAddToWatchlist,
   useRemoveFromWatchlist,
+  useToggleWatchlist,
   useWatchlist,
   useWatchlistMarkets,
 } from "./use-watchlist";
@@ -164,5 +165,88 @@ describe("adding and removing", () => {
     });
     expect(await savedIds()).toEqual([]);
     expect(result.current.list.coinIds).toEqual([]);
+  });
+});
+
+describe("useToggleWatchlist", () => {
+  function renderToggle() {
+    const { Wrapper } = createWatchlistWrapper(watchlistClient, api);
+    return renderHook(() => useToggleWatchlist("bitcoin"), { wrapper: Wrapper });
+  }
+
+  it("adds the coin, then removes it", async () => {
+    const { result } = renderToggle();
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.isWatched).toBe(false);
+
+    act(() => result.current.toggle());
+    await waitFor(() => expect(result.current.isWatched).toBe(true));
+    await waitFor(async () => expect(await savedIds()).toEqual(["bitcoin"]));
+
+    act(() => result.current.toggle());
+    await waitFor(() => expect(result.current.isWatched).toBe(false));
+    await waitFor(async () => expect(await savedIds()).toEqual([]));
+  });
+
+  it("reports a failed write until a later write succeeds", async () => {
+    server.use(http.put(coinUrl, () => proxyError(409, "watchlist_full"), { once: true }));
+    const { result } = renderToggle();
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    act(() => result.current.toggle());
+
+    await waitFor(() => expect(result.current.error?.kind).toBe("watchlist-full"));
+    expect(result.current.errorKey).toBeGreaterThan(0);
+    // Rolled back, so the next tap adds again.
+    expect(result.current.isWatched).toBe(false);
+
+    act(() => result.current.toggle());
+
+    await waitFor(() => expect(result.current.isWatched).toBe(true));
+    await waitFor(() => expect(result.current.error).toBeNull());
+  });
+
+  it("ignores a failed add once a later remove has gone through", async () => {
+    server.use(
+      http.put(
+        coinUrl,
+        async () => {
+          await delay(50);
+          return proxyError(409, "watchlist_full");
+        },
+        { once: true },
+      ),
+    );
+    const { result } = renderToggle();
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    act(() => result.current.toggle());
+    await waitFor(() => expect(result.current.isWatched).toBe(true));
+    act(() => result.current.toggle());
+
+    await waitFor(async () => expect(await savedIds()).toEqual([]));
+    await waitFor(() => expect(result.current.isWatched).toBe(false));
+    expect(result.current.error).toBeNull();
+  });
+
+  it("reports at once, without writing, when the watchlist couldn't load", async () => {
+    const writes: Request[] = [];
+    server.events.on("request:start", ({ request }) => {
+      if (request.method === "PUT") writes.push(request);
+    });
+    server.use(
+      http.get(`${TEST_WATCHLIST_BASE_URL}/v1/watchlist`, () => proxyError(503, "unavailable")),
+    );
+    const { result } = renderToggle();
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.error).toBeNull();
+
+    act(() => result.current.toggle());
+
+    expect(result.current.error?.kind).toBe("unavailable");
+    expect(result.current.errorKey).toBeGreaterThan(0);
+    expect(result.current.isWatched).toBe(false);
+    expect(writes).toHaveLength(0);
+    server.events.removeAllListeners();
   });
 });

@@ -50,6 +50,7 @@ export { usePreferences, useUpdatePreferences } from "./hooks/use-preferences";
 export {
   useAddToWatchlist,
   useRemoveFromWatchlist,
+  useToggleWatchlist,
   useWatchlist,
   useWatchlistMarkets,
 } from "./hooks/use-watchlist";

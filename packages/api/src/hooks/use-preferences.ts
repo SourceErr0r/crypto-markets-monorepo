@@ -68,5 +68,8 @@ export function useUpdatePreferences() {
     update: (patch: PreferencesPatch) => mutation.mutate(patch),
     error: mutation.error ? toDisplayError(mutation.error) : null,
     isPending: mutation.isPending,
+    // When the latest update started (0 before any), so a screen can show
+    // each failure once.
+    submittedAt: mutation.submittedAt,
   };
 }

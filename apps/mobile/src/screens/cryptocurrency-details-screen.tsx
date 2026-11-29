@@ -1,7 +1,10 @@
 import { Stack, useLocalSearchParams } from "expo-router";
 import { ScrollView, StyleSheet, Text } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useCryptocurrencyDetails } from "@crypto-markets/api";
+import {
+  useCryptocurrencyDetails,
+  useToggleWatchlist,
+} from "@crypto-markets/api";
 
 import { CoinAbout } from "@/components/coin-about";
 import { LoadState, MutedText } from "@/components/coin-details-ui";
@@ -19,9 +22,13 @@ import {
   type CurrencyCode,
 } from "@/constants/currencies";
 import { Toast } from "@/components/toast";
+import { WatchlistButton } from "@/components/watchlist-button";
 import { theme } from "@/constants/theme";
 import { formatDate } from "@/utils/coin-details";
-import { refreshErrorMessage } from "@/utils/error-copy";
+import {
+  refreshErrorMessage,
+  watchlistErrorMessage,
+} from "@/utils/error-copy";
 
 export default function CryptocurrencyDetailsScreen() {
   const params = useLocalSearchParams<{
@@ -37,7 +44,7 @@ export default function CryptocurrencyDetailsScreen() {
     <SafeAreaView edges={["left", "right", "bottom"]} style={styles.screen}>
       <Stack.Screen options={{ title: name || id || "Coin details" }} />
       {id ? (
-        <CoinDetails key={id} id={id} currency={currency} />
+        <CoinDetails key={id} id={id} name={name} currency={currency} />
       ) : (
         <MutedText>No coin selected.</MutedText>
       )}
@@ -45,16 +52,54 @@ export default function CryptocurrencyDetailsScreen() {
   );
 }
 
-function CoinDetails({ id, currency }: { id: string; currency: CurrencyCode }) {
+function CoinDetails({
+  id,
+  name,
+  currency,
+}: {
+  id: string;
+  name?: string;
+  currency: CurrencyCode;
+}) {
   const { data: coin, error, errorUpdatedAt, retry, updatedAt } =
     useCryptocurrencyDetails(id, currency);
+  const watchlist = useToggleWatchlist(id);
+
+  // Shown while the details load too: starring doesn't need them.
+  const header = (
+    <Stack.Screen
+      options={{
+        headerRight: () => (
+          <WatchlistButton
+            coinName={coin?.name ?? name ?? id}
+            disabled={watchlist.isLoading}
+            isWatched={watchlist.isWatched}
+            onPress={watchlist.toggle}
+          />
+        ),
+      }}
+    />
+  );
+  // The star has already flipped back; say why.
+  const watchlistToast = watchlist.error && (
+    <Toast
+      key={watchlist.errorKey}
+      message={watchlistErrorMessage(watchlist.error)}
+    />
+  );
+
   if (!coin)
     return (
-      <LoadState error={error} retry={retry} label="Loading coin details…" />
+      <>
+        {header}
+        <LoadState error={error} retry={retry} label="Loading coin details…" />
+        {watchlistToast}
+      </>
     );
 
   return (
     <>
+      {header}
       <ScrollView contentContainerStyle={styles.content}>
         <CoinHero coin={coin} currency={currency} />
         <CoinPriceHistory id={id} currency={currency} />
@@ -74,6 +119,9 @@ function CoinDetails({ id, currency }: { id: string; currency: CurrencyCode }) {
           message={refreshErrorMessage(error, updatedAt)}
         />
       )}
+      {/* Separate: a tap's error stays set after its toast fades, and must
+          not hide later refresh errors. */}
+      {watchlistToast}
     </>
   );
 }
