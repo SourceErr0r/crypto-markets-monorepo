@@ -5,7 +5,10 @@ import {
   SafeAreaView,
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
-import { useCryptocurrencies } from "@crypto-markets/api";
+import {
+  useCryptocurrencies,
+  useWatchlistMarkets,
+} from "@crypto-markets/api";
 
 import { CryptocurrencyRow } from "@/components/cryptocurrency-row";
 import { CurrencyMenu } from "@/components/currency-menu";
@@ -13,6 +16,7 @@ import { SearchButton } from "@/components/search-button";
 import { StateMessage } from "@/components/state-message";
 import { Toast } from "@/components/toast";
 import { UpdatedLabel } from "@/components/updated-label";
+import { WatchlistSection } from "@/components/watchlist-section";
 import type { CurrencyCode } from "@/constants/currencies";
 import { theme } from "@/constants/theme";
 import { refreshErrorMessage } from "@/utils/error-copy";
@@ -29,9 +33,12 @@ export default function DashboardScreen() {
     refresh,
     updatedAt,
   } = useCryptocurrencies(currency);
+  const watchlist = useWatchlistMarkets(currency);
 
   const handleCryptocurrencyPress = (id: string) => {
-    const coin = cryptocurrencies.find((item) => item.id === id);
+    const coin = [...watchlist.coins, ...cryptocurrencies].find(
+      (item) => item.id === id,
+    );
 
     router.push({
       pathname: "/coin/[id]",
@@ -46,6 +53,22 @@ export default function DashboardScreen() {
   const handleSearchPress = () => {
     router.push({ pathname: "/search", params: { currency } });
   };
+
+  const handleRefresh = () => {
+    refresh();
+    watchlist.refresh();
+  };
+
+  // One toast at a time; the top 10 first, as the main content.
+  const toast =
+    error && cryptocurrencies.length > 0 ? (
+      <Toast key={errorUpdatedAt} message={refreshErrorMessage(error, updatedAt)} />
+    ) : watchlist.error && watchlist.coins.length > 0 ? (
+      <Toast
+        key={`watchlist-${watchlist.errorUpdatedAt}`}
+        message={refreshErrorMessage(watchlist.error, watchlist.updatedAt)}
+      />
+    ) : null;
 
   const emptyState = isLoading ? (
     <StateMessage
@@ -76,21 +99,6 @@ export default function DashboardScreen() {
         <Text style={styles.subtitle}>
           Top cryptocurrencies by market capitalisation.
         </Text>
-        <View style={styles.listLabelRow}>
-          <Text style={styles.listLabel}>TOP 10 BY MARKET CAP</Text>
-          <Pressable
-            accessibilityLabel="See all markets"
-            accessibilityRole="link"
-            hitSlop={12}
-            onPress={handleSeeAllPress}
-          >
-            {({ pressed }) => (
-              <Text style={[styles.seeAll, pressed && styles.seeAllPressed]}>
-                See all
-              </Text>
-            )}
-          </Pressable>
-        </View>
       </View>
       <FlatList
         contentContainerStyle={[
@@ -101,13 +109,40 @@ export default function DashboardScreen() {
         data={cryptocurrencies}
         keyExtractor={(item) => item.id}
         ListEmptyComponent={emptyState}
+        ListHeaderComponent={
+          <>
+            <WatchlistSection
+              coins={watchlist.coins}
+              currency={currency}
+              error={watchlist.error}
+              isLoading={watchlist.isLoading}
+              onRetry={watchlist.refresh}
+              onRowPress={handleCryptocurrencyPress}
+            />
+            <View style={styles.listLabelRow}>
+              <Text style={styles.listLabel}>TOP 10 BY MARKET CAP</Text>
+              <Pressable
+                accessibilityLabel="See all markets"
+                accessibilityRole="link"
+                hitSlop={12}
+                onPress={handleSeeAllPress}
+              >
+                {({ pressed }) => (
+                  <Text style={[styles.seeAll, pressed && styles.seeAllPressed]}>
+                    See all
+                  </Text>
+                )}
+              </Pressable>
+            </View>
+          </>
+        }
         ListFooterComponent={
           updatedAt === null ? null : (
             <UpdatedLabel style={styles.updatedAt} updatedAt={updatedAt} />
           )
         }
-        onRefresh={refresh}
-        refreshing={isRefreshing}
+        onRefresh={handleRefresh}
+        refreshing={isRefreshing || watchlist.isRefreshing}
         renderItem={({ item }) => (
           <CryptocurrencyRow
             currency={currency}
@@ -118,13 +153,8 @@ export default function DashboardScreen() {
         showsVerticalScrollIndicator={false}
         style={styles.list}
       />
-      {/* With nothing to show, the error fills the list instead (emptyState). */}
-      {error && cryptocurrencies.length > 0 && (
-        <Toast
-          key={errorUpdatedAt}
-          message={refreshErrorMessage(error, updatedAt)}
-        />
-      )}
+      {/* With nothing to show, errors fill their section instead. */}
+      {toast}
     </SafeAreaView>
   );
 }
@@ -187,7 +217,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     flexDirection: "row",
     justifyContent: "space-between",
-    marginTop: 24,
+    marginBottom: 12,
   },
   listLabel: {
     color: theme.colors.textSecondary,
