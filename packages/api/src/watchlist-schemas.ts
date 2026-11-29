@@ -27,3 +27,35 @@ export const preferencesPatchSchema = z
 
 export type PreferencesPatch = z.infer<typeof preferencesPatchSchema>;
 export type Theme = z.infer<typeof themeSchema>;
+
+// Response schemas. Unknown fields are stripped, so the API can add fields
+// without breaking older apps (docs/watchlist-api.md, Conventions).
+
+export const userSchema = z.object({
+  id: z.string().min(1),
+  createdAt: z.string(),
+  anonymous: z.boolean(),
+});
+
+export const createUserResponseSchema = z.object({
+  token: z.string().min(1),
+  user: userSchema,
+});
+
+export const watchlistSchema = z.object({
+  items: z.array(z.object({ coinId: z.string().min(1), addedAt: z.string() })),
+});
+
+// The defaults the API applies to preferences never saved.
+export const DEFAULT_PREFERENCES = { currency: "gbp", theme: "system" } as const;
+
+// A value this app doesn't know (say a theme added in a later version) falls
+// back to the default instead of failing the whole response.
+export const preferencesSchema = z.object({
+  currency: currencySchema.catch(DEFAULT_PREFERENCES.currency),
+  theme: themeSchema.catch(DEFAULT_PREFERENCES.theme),
+});
+
+export type User = z.infer<typeof userSchema>;
+export type Watchlist = z.infer<typeof watchlistSchema>;
+export type Preferences = z.infer<typeof preferencesSchema>;
