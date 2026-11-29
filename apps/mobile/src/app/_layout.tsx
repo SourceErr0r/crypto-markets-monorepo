@@ -6,10 +6,15 @@ import {
   shouldRetry,
   WatchlistClientProvider,
 } from "@crypto-markets/api";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  focusManager,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { Platform } from "react-native";
+import { useEffect } from "react";
+import { AppState, Platform } from "react-native";
 
 import { theme } from "@/constants/theme";
 import { secureTokenStore } from "@/utils/token-store";
@@ -45,6 +50,16 @@ const queryClient = new QueryClient({
 });
 
 export default function RootLayout() {
+  // React Native has no window focus events. Without this, TanStack Query never
+  // sees the app come back to the foreground, so stale data (say, a watchlist
+  // changed on another device) waits for the next mount or pull-to-refresh.
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (status) => {
+      focusManager.setFocused(status === "active");
+    });
+    return () => subscription.remove();
+  }, []);
+
   return (
     <ApiClientProvider client={apiClient}>
       <WatchlistClientProvider client={watchlistClient}>
