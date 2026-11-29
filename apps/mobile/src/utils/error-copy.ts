@@ -37,3 +37,11 @@ export function watchlistErrorMessage(error: DisplayError) {
     ? "Can't connect · watchlist not updated"
     : "Couldn't update your watchlist";
 }
+
+// Toast text for a preference that couldn't be saved. The choice still
+// applies on this device; it just won't follow the user to the next launch.
+export function preferencesErrorMessage(error: DisplayError) {
+  return error.kind === "offline"
+    ? "Can't connect · choice not saved"
+    : "Couldn't save your choice";
+}

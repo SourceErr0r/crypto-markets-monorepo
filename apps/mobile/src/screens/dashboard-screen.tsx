@@ -6,7 +6,10 @@ import {
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 import {
+  DEFAULT_PREFERENCES,
   useCryptocurrencies,
+  usePreferences,
+  useUpdatePreferences,
   useWatchlistMarkets,
 } from "@crypto-markets/api";
 
@@ -19,11 +22,25 @@ import { UpdatedLabel } from "@/components/updated-label";
 import { WatchlistSection } from "@/components/watchlist-section";
 import type { CurrencyCode } from "@/constants/currencies";
 import { theme } from "@/constants/theme";
-import { refreshErrorMessage } from "@/utils/error-copy";
+import {
+  preferencesErrorMessage,
+  refreshErrorMessage,
+} from "@/utils/error-copy";
 
 export default function DashboardScreen() {
   const insets = useSafeAreaInsets();
-  const [currency, setCurrency] = useState<CurrencyCode>("gbp");
+  const { preferences } = usePreferences();
+  const savePreferences = useUpdatePreferences();
+  // A choice made on this device this session. It wins over the saved value,
+  // so the menu works while preferences load, when the watchlist API is down,
+  // and after a failed save (which would otherwise switch back).
+  const [chosenCurrency, setChosenCurrency] = useState<CurrencyCode | null>(
+    null,
+  );
+  // The saved currency once it loads. Until then, the default: the top 10
+  // shouldn't wait on a second API.
+  const currency =
+    chosenCurrency ?? preferences?.currency ?? DEFAULT_PREFERENCES.currency;
   const {
     cryptocurrencies,
     error,
@@ -54,13 +71,19 @@ export default function DashboardScreen() {
     router.push({ pathname: "/search", params: { currency } });
   };
 
+  const handleCurrencySelect = (nextCurrency: CurrencyCode) => {
+    setChosenCurrency(nextCurrency);
+    savePreferences.update({ currency: nextCurrency });
+  };
+
   const handleRefresh = () => {
     refresh();
     watchlist.refresh();
   };
 
-  // One toast at a time; the top 10 first, as the main content.
-  const toast =
+  // A failed refresh. The top 10 first, as the main content; both usually
+  // fail together (offline), and one toast is enough.
+  const refreshToast =
     error && cryptocurrencies.length > 0 ? (
       <Toast key={errorUpdatedAt} message={refreshErrorMessage(error, updatedAt)} />
     ) : watchlist.error && watchlist.coins.length > 0 ? (
@@ -92,7 +115,10 @@ export default function DashboardScreen() {
           <Text style={styles.eyebrow}>CRYPTOCURRENCY</Text>
           <View style={styles.headerActions}>
             <SearchButton onPress={handleSearchPress} />
-            <CurrencyMenu currency={currency} onSelect={setCurrency} />
+            <CurrencyMenu
+              currency={currency}
+              onSelect={handleCurrencySelect}
+            />
           </View>
         </View>
         <Text style={styles.title}>Market overview</Text>
@@ -154,7 +180,15 @@ export default function DashboardScreen() {
         style={styles.list}
       />
       {/* With nothing to show, errors fill their section instead. */}
-      {toast}
+      {refreshToast}
+      {/* Separate: a save error stays set after its toast fades, and must not
+          hide later refresh errors. */}
+      {savePreferences.error && (
+        <Toast
+          key={`preferences-${savePreferences.submittedAt}`}
+          message={preferencesErrorMessage(savePreferences.error)}
+        />
+      )}
     </SafeAreaView>
   );
 }

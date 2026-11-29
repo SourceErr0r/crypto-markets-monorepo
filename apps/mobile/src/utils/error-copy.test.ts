@@ -2,6 +2,7 @@ import type { DisplayError } from "@crypto-markets/api";
 
 import {
   formatWait,
+  preferencesErrorMessage,
   refreshErrorMessage,
   watchlistErrorMessage,
 } from "@/utils/error-copy";
@@ -77,6 +78,17 @@ describe("watchlistErrorMessage", () => {
     // Not the shared message, which talks about market data.
     expect(watchlistErrorMessage(error({ kind: "unavailable" }))).toBe(
       "Couldn't update your watchlist",
+    );
+  });
+});
+
+describe("preferencesErrorMessage", () => {
+  it("says when the device is offline, and stays generic otherwise", () => {
+    expect(preferencesErrorMessage(error({ kind: "offline" }))).toBe(
+      "Can't connect · choice not saved",
+    );
+    expect(preferencesErrorMessage(error({ kind: "unavailable" }))).toBe(
+      "Couldn't save your choice",
     );
   });
 });
