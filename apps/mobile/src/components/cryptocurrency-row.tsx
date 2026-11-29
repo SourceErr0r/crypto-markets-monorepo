@@ -9,12 +9,16 @@ type CryptocurrencyRowProps = {
   item: Cryptocurrency;
   currency: CurrencyCode;
   onRowPress: (id: string) => void;
+  // The number shown on the left. Defaults to the global market cap rank; a
+  // short list like the watchlist shows each coin's place in the list.
+  rank?: number;
 };
 
 export function CryptocurrencyRow({
   item,
   currency,
   onRowPress,
+  rank,
 }: CryptocurrencyRowProps) {
   return (
     <TouchableOpacity
@@ -23,7 +27,7 @@ export function CryptocurrencyRow({
       style={styles.row}
       onPress={() => onRowPress(item.id)}
     >
-      <Text style={styles.rank}>{item.market_cap_rank ?? "—"}</Text>
+      <Text style={styles.rank}>{rank ?? item.market_cap_rank ?? "—"}</Text>
       {item.image ? (
         <Image
           accessibilityLabel={`${item.name} logo`}

@@ -16,6 +16,14 @@ const bitcoin: Cryptocurrency = {
   last_updated: "2026-11-18T12:00:30.000Z",
 };
 
+const dogecoin: Cryptocurrency = {
+  ...bitcoin,
+  id: "dogecoin",
+  symbol: "doge",
+  name: "Dogecoin",
+  market_cap_rank: 9,
+};
+
 const unavailable: DisplayError = { kind: "unavailable", message: "Unavailable" };
 
 function renderSection(props: Partial<ComponentProps<typeof WatchlistSection>> = {}) {
@@ -60,5 +68,12 @@ describe("WatchlistSection", () => {
     fireEvent.press(screen.getByRole("button", { name: "View Bitcoin details" }));
 
     expect(onRowPress).toHaveBeenCalledWith("bitcoin");
+  });
+
+  it("numbers watched coins by their place in the watchlist", () => {
+    renderSection({ coins: [bitcoin, dogecoin] });
+
+    expect(screen.getByText("2")).toBeOnTheScreen();
+    expect(screen.queryByText("9")).toBeNull();
   });
 });

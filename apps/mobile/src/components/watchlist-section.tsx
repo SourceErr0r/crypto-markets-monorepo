@@ -37,12 +37,15 @@ export function WatchlistSection({
         WATCHLIST
       </Text>
       {coins.length > 0 ? (
-        coins.map((coin) => (
+        // Ranked within the watchlist (coins arrive by market cap): 1, 2, 3
+        // reads better here than global ranks like 1, 14, 2381.
+        coins.map((coin, index) => (
           <CryptocurrencyRow
             currency={currency}
             item={coin}
             key={coin.id}
             onRowPress={onRowPress}
+            rank={index + 1}
           />
         ))
       ) : isLoading ? (
