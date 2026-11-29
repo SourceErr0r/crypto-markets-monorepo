@@ -1,5 +1,6 @@
 import { SymbolView } from "expo-symbols";
-import { Pressable, StyleSheet } from "react-native";
+import { Platform, Pressable, StyleSheet } from "react-native";
+import Svg, { Path } from "react-native-svg";
 
 import { theme } from "@/constants/theme";
 
@@ -38,16 +39,39 @@ export function WatchlistButton({
         (pressed || disabled) && styles.dimmed,
       ]}
     >
-      <SymbolView
-        name={
-          isWatched
-            ? { ios: "star.fill", android: "star", web: "star" }
-            : { ios: "star", android: "star_border", web: "star_border" }
-        }
-        size={22}
-        tintColor={isWatched ? theme.colors.accent : theme.colors.text}
-      />
+      <StarIcon filled={isWatched} />
     </Pressable>
+  );
+}
+
+const STAR_SIZE = 22;
+
+// iOS has native filled and outline stars (SF Symbols). On Android and web,
+// expo-symbols draws Material Symbols from a font that only has outline
+// icons, so draw the star ourselves: the same shape, filled or outlined.
+function StarIcon({ filled }: { filled: boolean }) {
+  const color = filled ? theme.colors.accent : theme.colors.text;
+
+  if (Platform.OS === "ios") {
+    return (
+      <SymbolView
+        name={filled ? "star.fill" : "star"}
+        size={STAR_SIZE}
+        tintColor={color}
+      />
+    );
+  }
+
+  return (
+    <Svg height={STAR_SIZE} viewBox="0 0 24 24" width={STAR_SIZE}>
+      <Path
+        d="M12 2.5l2.94 5.96 6.56.95-4.75 4.63 1.12 6.54L12 17.49l-5.87 3.09 1.12-6.54L2.5 9.41l6.56-.95z"
+        fill={filled ? color : "none"}
+        stroke={color}
+        strokeLinejoin="round"
+        strokeWidth={1.75}
+      />
+    </Svg>
   );
 }
 
