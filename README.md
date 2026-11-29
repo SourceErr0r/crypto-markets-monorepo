@@ -32,7 +32,7 @@ With the Expo development server running, press `i` to open the iOS Simulator or
 
 **Next.js web app:** with the proxy running, `pnpm web:next` starts it on http://localhost:3000. It calls the proxy at `localhost:8787` by default; to use another proxy, set `NEXT_PUBLIC_API_BASE_URL` in `apps/web/.env.local` (copy it from `apps/web/.env.example`).
 
-**Watchlist API:** the apps' own backend (`apps/api`, a Cloudflare Worker with a local D1 database). The mobile app creates an anonymous user on first launch and keeps its token in SecureStore. The Next.js app doesn't use it yet. The contract is in [docs/watchlist-api.md](docs/watchlist-api.md).
+**Watchlist API:** the apps' own backend (`apps/api`, a Cloudflare Worker with a local D1 database). Each app creates an anonymous user on first use: mobile keeps its token in SecureStore, the Next.js app in `localStorage`. Until accounts exist, the two apps have separate watchlists. The contract is in [docs/watchlist-api.md](docs/watchlist-api.md).
 
 All of these run without any configuration. Add an API key if you want higher rate limits.
 

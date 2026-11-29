@@ -14,10 +14,11 @@ import {
 import { CURRENCY } from "@/constants";
 import { CoinDetailsPanel } from "@/screens/coin-details-panel";
 import { SearchResults } from "@/screens/search-results";
+import { WatchlistSection } from "@/screens/watchlist-section";
 import { formatCompact, formatPrice } from "@/utils/format";
 
-// The home page: the top 10, with a search field that opens inline. Once a
-// search term is long enough, its results replace the top 10.
+// The home page: the user's watchlist and the top 10, with a search field that
+// opens inline. Once a search term is long enough, its results replace both.
 export function TopCoinsScreen() {
   const { cryptocurrencies, error, isLoading, refresh } =
     useCryptocurrencies(CURRENCY);
@@ -40,10 +41,43 @@ export function TopCoinsScreen() {
     searchButtonRef.current?.focus();
   }
 
+  // The top 10's own states, so a watchlist problem never hides it.
+  const topCoins = isLoading ? (
+    <Loading>Loading prices…</Loading>
+  ) : cryptocurrencies.length === 0 ? (
+    error ? (
+      <ErrorMessage error={error} onRetry={refresh} />
+    ) : (
+      <Empty>No coins to show right now.</Empty>
+    )
+  ) : (
+    <>
+      {/* A background refresh failed: keep the list, say it may be old. */}
+      {error ? <RefreshFailedNotice error={error} /> : null}
+      <ol className="coin-list" aria-labelledby="top-coins-heading">
+        {cryptocurrencies.map((coin) => (
+          <CoinRow
+            key={coin.id}
+            name={coin.name}
+            symbol={coin.symbol}
+            image={coin.image}
+            rank={coin.market_cap_rank}
+            details={<CoinDetailsPanel id={coin.id} />}
+          >
+            <span>{formatPrice(coin.current_price, CURRENCY)}</span>
+            <span className="muted">
+              {formatCompact(coin.market_cap, CURRENCY)}
+            </span>
+          </CoinRow>
+        ))}
+      </ol>
+    </>
+  );
+
   return (
     <>
       <div className="toolbar">
-        <h1>{isSearching ? "Search results" : "Top 10 by market cap"}</h1>
+        <h1>{isSearching ? "Search results" : "Markets"}</h1>
         <button
           ref={searchButtonRef}
           type="button"
@@ -78,35 +112,13 @@ export function TopCoinsScreen() {
 
       {isSearching ? (
         <SearchResults query={query} />
-      ) : isLoading ? (
-        <Loading>Loading prices…</Loading>
-      ) : cryptocurrencies.length === 0 ? (
-        error ? (
-          <ErrorMessage error={error} onRetry={refresh} />
-        ) : (
-          <Empty>No coins to show right now.</Empty>
-        )
       ) : (
         <>
-          {/* A background refresh failed: keep the list, say it may be old. */}
-          {error ? <RefreshFailedNotice error={error} /> : null}
-          <ol className="coin-list">
-            {cryptocurrencies.map((coin) => (
-              <CoinRow
-                key={coin.id}
-                name={coin.name}
-                symbol={coin.symbol}
-                image={coin.image}
-                rank={coin.market_cap_rank}
-                details={<CoinDetailsPanel id={coin.id} />}
-              >
-                <span>{formatPrice(coin.current_price, CURRENCY)}</span>
-                <span className="muted">
-                  {formatCompact(coin.market_cap, CURRENCY)}
-                </span>
-              </CoinRow>
-            ))}
-          </ol>
+          <WatchlistSection />
+          <section aria-labelledby="top-coins-heading">
+            <h2 id="top-coins-heading">Top 10 by market cap</h2>
+            {topCoins}
+          </section>
         </>
       )}
     </>

@@ -1,10 +1,16 @@
 "use client";
 
-import { useCryptocurrencyDetails } from "@crypto-markets/api";
+import { useCryptocurrencyDetails, useToggleWatchlist } from "@crypto-markets/api";
 import Link from "next/link";
 
 import { CoinStats } from "@/components/coin-stats";
-import { ErrorMessage, Loading, RefreshFailedNotice } from "@/components/status";
+import {
+  ErrorMessage,
+  Loading,
+  RefreshFailedNotice,
+  WatchlistErrorNotice,
+} from "@/components/status";
+import { WatchlistButton } from "@/components/watchlist-button";
 import { CURRENCY } from "@/constants";
 import { formatPrice } from "@/utils/format";
 
@@ -12,6 +18,7 @@ import { formatPrice } from "@/utils/format";
 // query (so the same cache entry) as the expanded row, plus a header.
 export function CoinDetailsScreen({ id }: { id: string }) {
   const { data, error, retry } = useCryptocurrencyDetails(id, CURRENCY);
+  const watchlist = useToggleWatchlist(id);
 
   if (!data) {
     if (!error) return <Loading>Loading coin…</Loading>;
@@ -29,6 +36,11 @@ export function CoinDetailsScreen({ id }: { id: string }) {
 
   return (
     <>
+      {/* Its own slot, apart from the refresh notice. A new key per failure
+          makes screen readers announce each one. */}
+      {watchlist.error ? (
+        <WatchlistErrorNotice key={watchlist.errorKey} error={watchlist.error} />
+      ) : null}
       {error ? <RefreshFailedNotice error={error} /> : null}
 
       <div className="coin-header">
@@ -41,6 +53,12 @@ export function CoinDetailsScreen({ id }: { id: string }) {
         {data.market_cap_rank !== null ? (
           <span className="badge">Rank #{data.market_cap_rank}</span>
         ) : null}
+        <WatchlistButton
+          coinName={data.name}
+          isWatched={watchlist.isWatched}
+          disabled={watchlist.isLoading}
+          onClick={watchlist.toggle}
+        />
       </div>
 
       <p className="price">

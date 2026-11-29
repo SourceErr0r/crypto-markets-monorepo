@@ -1,6 +1,8 @@
 import type { DisplayError } from "@crypto-markets/api";
 import type { ReactNode } from "react";
 
+import { watchlistErrorMessage } from "@/utils/error-copy";
+
 // Full-area messages for when there's nothing else to show, plus a small
 // notice for when a refresh failed but older data is still on screen.
 // Error text always comes from DisplayError, which is safe to show as-is.
@@ -39,6 +41,16 @@ export function RefreshFailedNotice({ error }: { error: DisplayError }) {
   return (
     <p className="notice" role="status">
       Couldn&apos;t refresh, showing the last data we loaded. {error.message}
+    </p>
+  );
+}
+
+// An add or remove failed and the star has flipped back. Stays until the next
+// click works (the hook clears its error then), unlike mobile's fading toast.
+export function WatchlistErrorNotice({ error }: { error: DisplayError }) {
+  return (
+    <p className="notice" role="status">
+      {watchlistErrorMessage(error)}
     </p>
   );
 }
