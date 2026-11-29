@@ -4,10 +4,11 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
+import { useState } from "react";
 
 import { useApiClient } from "../client-context";
 import type { CurrencyCode } from "../currencies";
-import { toDisplayError } from "../errors";
+import { type DisplayError, toDisplayError } from "../errors";
 import { retryDelay, shouldRetry } from "../retry";
 import { useWatchlistClient } from "../watchlist-client-context";
 import type { Watchlist } from "../watchlist-schemas";
@@ -171,24 +172,47 @@ export function useRemoveFromWatchlist(coinId: string) {
 }
 
 // Everything a star button needs for one coin: whether it's watched, a toggle,
-// and the error from the latest write.
+// and the error from the latest tap.
 export function useToggleWatchlist(coinId: string) {
+  const queryClient = useQueryClient();
   const watchlist = useWatchlist();
   const add = useAddToWatchlist(coinId);
   const remove = useRemoveFromWatchlist(coinId);
+  // The last tap that found no watchlist to change, with the load error at
+  // the time: refetching clears the query's error while it runs.
+  const [unloadedTap, setUnloadedTap] = useState<{
+    at: number;
+    error: DisplayError | null;
+  }>({ at: 0, error: null });
   const isWatched = watchlist.coinIds.includes(coinId);
-  // Only the latest write's result matters: an add that failed before a
-  // remove that worked is old news.
-  const latest = add.submittedAt >= remove.submittedAt ? add : remove;
+
+  const toggle = () => {
+    // The watchlist couldn't load, so we don't know which way the tap should
+    // go and can't show the change. Say so now, rather than after a write's
+    // retries, and try loading again for the next tap.
+    if (!queryClient.getQueryData(WATCHLIST_KEY)) {
+      setUnloadedTap({ at: Date.now(), error: watchlist.error });
+      watchlist.refresh();
+      return;
+    }
+    if (isWatched) remove.remove();
+    else add.add();
+  };
+
+  // Only the latest tap's result matters: an add that failed before a remove
+  // that worked is old news.
+  const latestWrite = add.submittedAt >= remove.submittedAt ? add : remove;
+  const error =
+    unloadedTap.at > latestWrite.submittedAt ? unloadedTap.error : latestWrite.error;
 
   return {
     isWatched,
     // Until the watchlist first loads, a tap could go either way.
     isLoading: watchlist.isLoading,
-    toggle: () => (isWatched ? remove.remove() : add.add()),
-    error: latest.error,
-    // Changes with each write, so a screen can show each failure once
+    toggle,
+    error,
+    // Changes with each tap that fails, so a screen can show each failure once
     // (e.g. as a Toast's key).
-    errorKey: latest.submittedAt,
+    errorKey: Math.max(unloadedTap.at, latestWrite.submittedAt),
   };
 }

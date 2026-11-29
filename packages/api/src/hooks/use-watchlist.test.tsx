@@ -228,4 +228,25 @@ describe("useToggleWatchlist", () => {
     await waitFor(() => expect(result.current.isWatched).toBe(false));
     expect(result.current.error).toBeNull();
   });
+
+  it("reports at once, without writing, when the watchlist couldn't load", async () => {
+    const writes: Request[] = [];
+    server.events.on("request:start", ({ request }) => {
+      if (request.method === "PUT") writes.push(request);
+    });
+    server.use(
+      http.get(`${TEST_WATCHLIST_BASE_URL}/v1/watchlist`, () => proxyError(503, "unavailable")),
+    );
+    const { result } = renderToggle();
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.error).toBeNull();
+
+    act(() => result.current.toggle());
+
+    expect(result.current.error?.kind).toBe("unavailable");
+    expect(result.current.errorKey).toBeGreaterThan(0);
+    expect(result.current.isWatched).toBe(false);
+    expect(writes).toHaveLength(0);
+    server.events.removeAllListeners();
+  });
 });
