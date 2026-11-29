@@ -46,3 +46,10 @@ export { useCryptocurrencies } from "./hooks/use-cryptocurrencies";
 export { useCryptocurrencyDetails } from "./hooks/use-cryptocurrency-details";
 export { useCryptocurrencySearch } from "./hooks/use-cryptocurrency-search";
 export { usePriceHistory } from "./hooks/use-price-history";
+export { usePreferences, useUpdatePreferences } from "./hooks/use-preferences";
+export {
+  useAddToWatchlist,
+  useRemoveFromWatchlist,
+  useWatchlist,
+  useWatchlistMarkets,
+} from "./hooks/use-watchlist";
