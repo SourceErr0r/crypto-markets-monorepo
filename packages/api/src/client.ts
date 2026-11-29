@@ -47,6 +47,25 @@ export function createApiClient(
     });
   }
 
+  // Market data for specific coins (the watchlist), ranked by market cap.
+  // The proxy caps a request at 50 ids and returns them in one response, so
+  // there is no paging. No ids means no request.
+  async function getMarketsByIds(
+    currency: CurrencyCode,
+    ids: string[],
+    signal?: AbortSignal,
+  ): Promise<Cryptocurrency[]> {
+    if (ids.length === 0) return [];
+
+    const params = new URLSearchParams({
+      vs_currency: currency,
+      ids: ids.join(","),
+    });
+    return request(`/coins/markets?${params.toString()}`, marketsSchema, {
+      signal,
+    });
+  }
+
   async function getTopCryptocurrencies(
     currency: CurrencyCode,
     signal?: AbortSignal,
@@ -106,6 +125,7 @@ export function createApiClient(
 
   return {
     getMarkets,
+    getMarketsByIds,
     getTopCryptocurrencies,
     getCryptocurrencyDetails,
     getCryptocurrencyPriceHistory,

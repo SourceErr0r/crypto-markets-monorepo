@@ -39,9 +39,15 @@ function currencyParam(request: Request): CurrencyCode {
 // test with `server.use(...)` to simulate a failure.
 export function createHandlers(baseUrl = TEST_BASE_URL) {
   return [
-    http.get(`${baseUrl}/coins/markets`, () =>
-      HttpResponse.json(marketsFixture),
-    ),
+    // With `ids`, only those coins (unknown ids have no row), like the proxy.
+    http.get(`${baseUrl}/coins/markets`, ({ request }) => {
+      const ids = new URL(request.url).searchParams.get("ids");
+      if (ids === null) return HttpResponse.json(marketsFixture);
+      const wanted = ids.split(",");
+      return HttpResponse.json(
+        marketsFixture.filter((coin) => wanted.includes(coin.id)),
+      );
+    }),
     http.get(`${baseUrl}/coins/:id/market_chart`, () =>
       HttpResponse.json(priceHistoryFixture),
     ),
