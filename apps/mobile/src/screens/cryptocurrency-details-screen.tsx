@@ -113,14 +113,15 @@ function CoinDetails({
           {coin.last_updated ? `\nUpdated ${formatDate(coin.last_updated)}` : ""}
         </Text>
       </ScrollView>
-      {/* One toast at a time: the watchlist one answers the user's own tap. */}
-      {watchlistToast ||
-        (error && (
-          <Toast
-            key={errorUpdatedAt}
-            message={refreshErrorMessage(error, updatedAt)}
-          />
-        ))}
+      {error && (
+        <Toast
+          key={errorUpdatedAt}
+          message={refreshErrorMessage(error, updatedAt)}
+        />
+      )}
+      {/* Separate: a tap's error stays set after its toast fades, and must
+          not hide later refresh errors. */}
+      {watchlistToast}
     </>
   );
 }
