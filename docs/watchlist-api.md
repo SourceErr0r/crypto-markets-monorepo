@@ -1,6 +1,6 @@
 # Watchlist API
 
-The contract for the app's own backend: a watchlist of favourite coins and a few saved preferences, shared by the mobile and web apps. Status: **draft, not yet built**. The reasoning behind it is in [DECISIONS.md](DECISIONS.md#watchlist-api).
+The contract for the app's own backend: a watchlist of favourite coins and a few saved preferences, shared by the mobile and web apps. Status: **built** (`apps/api`); runs locally, deployed with the release pipeline. The reasoning behind it is in [DECISIONS.md](DECISIONS.md#watchlist-api).
 
 It runs as its own Cloudflare Worker (`apps/api`) with a D1 database. Market data still comes from the API proxy: this API stores coin ids, and the apps fetch prices for them with `/coins/markets?ids=…`.
 
@@ -11,7 +11,7 @@ It runs as its own Cloudflare Worker (`apps/api`) with a D1 database. Market dat
 - **Auth.** Every route except `POST /v1/user` needs `Authorization: Bearer <token>`.
 - **No caching.** Every response is `Cache-Control: no-store`, because it is one user's data.
 - **CORS.** Any origin may call the API, and `Authorization` and `Content-Type` are allowed request headers. This is safe because the token is sent explicitly in a header, not as a cookie: a page on another site can't make a browser send it, so there is no cross-site request forgery to defend against. CORS will still be narrowed to the web app's domain when it is deployed.
-- **Validation.** Request bodies and path params are checked with zod schemas shared from `@crypto-markets/api`, so clients and server use the same rules. Unknown body fields are rejected, not ignored, so a typo like `"curency"` fails loudly.
+- **Validation.** Request bodies and path params are checked with zod schemas shared from `@crypto-markets/api`, so clients and server use the same rules. Unknown body fields are rejected, not ignored, so a typo like `"curency"` fails loudly. A body is checked in order: media type (415), size (413), then JSON and schema (400). Routes documented with no body ignore one if it is sent.
 
 ## Errors
 

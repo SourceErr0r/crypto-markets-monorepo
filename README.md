@@ -99,4 +99,4 @@ pnpm typecheck    # Type-check every workspace package
 
 All commands run from the repository root. CI runs `pnpm lint`, `pnpm typecheck` and `pnpm test` on every pull request and push to `main`, then builds the web app (see `.github/workflows/ci.yml`). To add a dependency to the app, run `npx expo install <package>` inside `apps/mobile`.
 
-Tests cover the API layer, hooks and formatting utilities, plus screen tests for the web app. The mobile app has no UI tests yet. The shared API package runs on Vitest with [MSW](https://mswjs.io) standing in for the proxy; the web app's screen tests use Vitest, React Testing Library and the same MSW handlers; the mobile app uses Jest (`jest-expo`).
+Tests cover the API layer, hooks and formatting utilities, plus screen tests for the web app and tests for a few mobile components. The proxy and watchlist API are tested with Vitest inside the Workers runtime, the watchlist API against a local D1 database. The shared API package runs on Vitest with [MSW](https://mswjs.io) standing in for the proxy; the web app's screen tests use Vitest, React Testing Library and the same MSW handlers; the mobile app uses Jest (`jest-expo`).

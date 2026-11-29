@@ -67,9 +67,12 @@ apps/
                  Next manages tsconfig.json; no transpilePackages needed.
   proxy/         Cloudflare Worker in front of CoinGecko: allow-list, KV cache, rate limit.
                  Tests run in the Workers runtime (Vitest + @cloudflare/vitest-plugin).
+  api/           Watchlist API (package `watchlist-api`): Cloudflare Worker + D1. Users, watchlist,
+                 preferences. Schema in migrations/; tests in the Workers runtime on local D1.
 packages/
-  api/           @crypto-markets/api: shared API layer. Client (createApiClient + provider),
-                 zod schemas, ApiError, TanStack Query hooks (one per data need).
+  api/           @crypto-markets/api: shared API layer. Clients (createApiClient,
+                 createWatchlistClient + providers), zod schemas, ApiError, TanStack Query hooks
+                 (one per data need). Request schemas for the Worker at ./watchlist-schemas (zod only).
                  Platform-free: no react-native imports. Vitest + MSW; shared handlers
                  and fixtures in src/testing (exported as @crypto-markets/api/testing).
 docs/            Public design docs (DECISIONS.md, api-audit.md, watchlist-api.md). Reviewer-facing.

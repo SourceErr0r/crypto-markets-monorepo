@@ -118,17 +118,19 @@ One theme object in `src/constants/theme.ts`. I looked at some examples of exist
 
 ### Testing approach
 
-Tests are for logic and data hooks rather than UI, covering request handling, error mapping, schemas and utils. Component/screen tests have been done manually.
+Tests focus on logic and data hooks, covering request handling, error mapping, schemas and utils. On mobile, a few components with their own behaviour (the toast, the watchlist star and section) have React Native Testing Library tests; screens are checked by hand.
 
 The shared API package is tested at two boundaries. Client tests run against [MSW](https://mswjs.io), which intercepts `fetch` and answers like the proxy, so the code under test is exactly what ships: real requests, real `Response` objects, real parsing. Hook tests inject a stub client and focus on hook behaviour (debounce, placeholder data, reuse of fresh data). A few integration tests run hooks through the real client and MSW to check the pieces fit. A request with no matching handler fails the test, so nothing reaches the network. The handlers and fixtures are exported from `@crypto-markets/api/testing` for other apps to reuse. The package uses Vitest because MSW runs in Node without the polyfills a React Native Jest environment needs; nothing in it depends on React Native.
 
 The proxy is tested with Vitest inside the Workers runtime (`@cloudflare/vitest-plugin`), against local KV and rate-limit bindings, with CoinGecko replaced by a stub of `fetch`. The tests cover the allow-list, cache key normalisation, hits and refreshes, trimming, serving stale data on failure, error mapping and the per-IP limit. Jest stays in the mobile app because `jest-expo` is the supported setup there; the proxy needs the Workers runtime, which Jest can't provide.
 
+The watchlist API is tested the same way, against a local D1 database. The Vitest config reads the migrations and the test setup applies them, so tests run on the real schema; a schema test checks the keys and cascading deletes. Route tests cover auth, validation, status codes, the cap and the rate limits. For the apps, `@crypto-markets/api/testing` also provides an in-memory fake of the watchlist API as MSW handlers, created fresh for each test, so client, hook and web screen tests run against a server that keeps state between requests.
+
 The web app has screen tests: React Testing Library and user-event render the real screens inside the real providers, with MSW answering from the shared handlers in `@crypto-markets/api/testing`. They check what a user sees and does (the top 10, expanding a row, searching and closing search with Escape, a failed refresh over cached data, an error with retry, an unknown coin) and which requests are sent, for example that details are only fetched when a row is opened. Retries are turned off in tests so error states appear immediately.
 
 ### Monorepo layout
 
-The project is a pnpm workspace: the Expo app lives in `apps/mobile`, the API proxy in `apps/proxy`, and `packages/api` holds the shared API layer (client, schemas, query hooks) and the Next.js web app in `apps/web` reuses it. Logic is shared, UI is not: the web app has its own interface (see [Web app](#web-app)).
+The project is a pnpm workspace: the Expo app lives in `apps/mobile`, the API proxy in `apps/proxy`, the watchlist API in `apps/api`, and `packages/api` holds the shared API layer (client, schemas, query hooks) and the Next.js web app in `apps/web` reuses it. Logic is shared, UI is not: the web app has its own interface (see [Web app](#web-app)).
 
 Plain pnpm workspaces were chosen over Turborepo or Nx. With two or three packages, a task runner's caching and dependency graph don't save enough time to justify another tool to learn and configure; `pnpm -r` runs lint, typecheck and tests across every package. That would be revisited if CI times grow. Separate repositories were ruled out because shared types would then need publishing and versioning.
 
@@ -136,7 +138,7 @@ Expo configures Metro for monorepos automatically, so there is no custom `metro.
 
 ### Web app
 
-`apps/web` is a minimal Next.js app: the top 10, coin details and search. It reuses `@crypto-markets/api` (client, schemas, query hooks) and has its own UI. There is no price chart or All markets page yet.
+`apps/web` is a minimal Next.js app: the top 10, coin details, search and the watchlist. It reuses `@crypto-markets/api` (client, schemas, query hooks) and has its own UI. There is no price chart or All markets page yet.
 
 **Client-rendered.** Pages render in the browser, and the browser calls the proxy directly, the same way the mobile app does. That keeps the proxy's per-IP rate limit meaningful: every request carries the real user's IP. Server rendering would send every request from the web server's IP, so the proxy would have to trust a forwarded IP header, which anyone can set unless the proxy only accepts it from the web server. Server rendering would win for SEO or first paint on slow devices; neither matters much for live prices that refetch anyway. The base URL comes from `NEXT_PUBLIC_API_BASE_URL`, which is public by design because the proxy holds the key.
 
@@ -146,13 +148,23 @@ Expo configures Metro for monorepos automatically, so there is no custom `metro.
 
 ### Watchlist API
 
-Planned, not yet built. The full contract is in [watchlist-api.md](watchlist-api.md). It gives users a watchlist and saved preferences (currency, theme) shared between the mobile and web apps.
+The apps' own backend: a watchlist of favourite coins and saved preferences (currency, theme), used by the mobile and web apps. It runs locally and is deployed with the release pipeline. The full contract is in [watchlist-api.md](watchlist-api.md).
 
 **A separate Worker, not part of the proxy.** The watchlist API lives in its own `apps/api` Worker with a D1 database. The proxy is a stateless cache in front of a third-party API, protecting a monthly call budget. The watchlist API owns user data and needs auth. Keeping them apart means a bug in one can't expose the other, each gets rate limits that suit it (per IP for the proxy, per user for the API), and the proxy stays free of user state. One Worker with two sets of routes would mean one deployment and one CORS setup, and would be the better choice for a throwaway demo. The API stores coin ids only; the apps fetch prices for them through the proxy, so CoinGecko is called from one place.
 
-**Anonymous users first, accounts later.** The apps work without sign-up: the first launch creates an anonymous user and receives a random bearer token, of which the database stores only a hash. Signing in, when it is built, will attach an identity to the existing user rather than create a new one, so moving from anonymous to signed-in keeps the watchlist without copying or merging anything. Starting with a hosted auth service such as Supabase Auth would give real accounts straight away, but adds an external dependency and a sign-up step before cross-device sync is needed. An auth library on D1 (Better Auth) would keep everything on Cloudflare, at the cost of more code to own.
+**Anonymous users first, accounts later.** The apps work without sign-up: the first watchlist request creates an anonymous user and receives a random bearer token, of which the database stores only a hash. Signing in, when it is built, will attach an identity to the existing user rather than create a new one, so moving from anonymous to signed-in keeps the watchlist without copying or merging anything. Starting with a hosted auth service such as Supabase Auth would give real accounts straight away, but adds an external dependency and a sign-up step before cross-device sync is needed. An auth library on D1 (Better Auth) would keep everything on Cloudflare, at the cost of more code to own.
 
 **Per-coin, idempotent writes.** Coins are added with `PUT /v1/watchlist/{coinId}` and removed with `DELETE`, and both return 204 whether or not anything changed. Two devices editing at once can't overwrite each other's changes, as they could if the whole list were replaced, and a timed-out write can be retried safely.
+
+**The 50-coin cap is checked and applied in one statement.** Adding a coin is a single `INSERT … SELECT … WHERE (count) < 50 ON CONFLICT DO NOTHING`. If nothing was inserted, a second query checks whether the coin was already there (204) or the list is full (409 `watchlist_full`). Counting first and inserting second would let two devices adding at the same moment both see 49 and both insert. A transaction would also work, but D1 runs each statement atomically and one statement is simpler.
+
+**One set of validation rules for clients and server.** The request schemas (coin id pattern, cap, currencies, themes, the preferences patch) live in `@crypto-markets/api/watchlist-schemas`, a subpath that imports only zod. The Worker can't bundle the package's main entry, which imports React. The proxy keeps a commented copy of the coin id pattern rather than depending on the package.
+
+**Tokens are stored by the platform, behind one interface.** The client takes an async `TokenStore`: SecureStore (Keychain / Keystore) on mobile, `localStorage` on web, with an in-memory fallback when storage is blocked. A token in `localStorage` can be read by any script on the page, so a cross-site scripting bug would leak it. An `HttpOnly` cookie would hide it from scripts, but would bring back CSRF and need the API on the web app's domain. For an anonymous watchlist that trade is acceptable; it is revisited with sign-in. The user is created on the first request that needs one, and concurrent requests share that one sign-up. A 401 means the user is gone (deleted from another device), so the client drops the token, creates a new user and retries once.
+
+**The watchlist never blocks market data.** The watchlist API is a second backend, and either can fail on its own. Market data doesn't wait for it: the dashboard renders the top 10 in the default currency straight away, switches to the saved currency when preferences arrive, and a currency chosen in this session wins over a late response. If the watchlist API is down, prices still load, and the watchlist section shows its own error. Watchlist errors appear in their own slot (a toast on mobile, an inline notice on web), separate from market data refresh errors, so one can't hide the other.
+
+**Optimistic writes, scoped per coin.** Tapping the star updates the list immediately and the request follows. Mutations for the same coin run in order (TanStack Query's `scope`), so a quick add-remove-add can't arrive at the server out of order. Mutations for different coins run in parallel. A failed write rolls back only its own coin, not a snapshot of the whole list, so it can't undo another coin's change that succeeded meanwhile. The list is refetched once the last pending write settles. The server's cap is the only cap check: a 51st add is rolled back with a "watchlist full" message.
 
 ### Continuous integration
 
@@ -164,13 +176,16 @@ The last step builds the web app (`next build`), which catches build-only failur
 
 ## Known gaps and what I'd do next
 
-- Component/screen tests with React Native Testing Library.
+- Screen tests on mobile with React Native Testing Library.
 - Deploy the proxy from CI, and add the global budget guard described under [API proxy](#api-proxy).
-- Deploy the web app, and restrict the proxy's CORS to its domain.
-- Persist the selected currency and share it through context rather than route params.
+- Deploy the web app and the watchlist API (creating the D1 database and applying migrations from CI), and restrict both APIs' CORS to the web domain.
+- Share the selected currency through context rather than route params. It is now saved in preferences, but the dashboard still passes it to other screens as a param. The web app is fixed to GBP.
+- Accounts, so a watchlist can sync between mobile and web; until then each app has its own anonymous user.
+- A well-formed but unknown watchlist token costs one database read and isn't rate-limited, because authenticated routes are limited per user, not per IP. A per-IP backstop on those routes would close this.
+- The apps' generic error copy still mentions market data when a watchlist request fails with an unexpected error.
 - Fold the detail screen's inline `LoadState` into the shared `StateMessage` (they are visually different, so left separate for now).
 - Pull-to-refresh exists on the dashboard and All markets only; the detail screen refreshes on retry after an error.
-- Queries don't refetch when the app returns to the foreground or reconnects (TanStack's `focusManager` and `onlineManager` need wiring on React Native). Once they do, offline queries pause rather than fail, and the toast will need to cover that case.
+- Queries refetch when the app returns to the foreground (`focusManager` is wired to `AppState`), but not on reconnect: `onlineManager` still needs wiring on React Native. Once it is, offline queries pause rather than fail, and the toast will need to cover that case.
 - The search screen hides its cached results when a search fails, and a failed price-chart refresh shows no message.
 - The query cache currently lasts only for the session, so the app shows nothing on a cold start without a connection.
 
@@ -182,7 +197,7 @@ For this project I have attempted to keep the dependencies as light as possible,
 
 The second is `@tanstack/react-query`. At first, I opted not to include this as I didn't believe the scope required it. Once I got into the implementation of the details screen the cache became far more complex and I decided that it did warrant the use of React Query to reduce this complexity.
 
-Later, `zod` was added to the shared API package for response validation (see [Shared API client](#shared-api-client)), and `msw` for tests.
+Later, `zod` was added to the shared API package for response validation (see [Shared API client](#shared-api-client)), and `msw` for tests. The watchlist added `expo-secure-store` on mobile, to keep the API token in the Keychain or Keystore rather than in plain storage.
 
 ## AI assistance
 
