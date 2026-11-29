@@ -1,6 +1,11 @@
-import { proxyError, TEST_BASE_URL } from "@crypto-markets/api/testing";
+import {
+  coinDetailsFixture,
+  proxyError,
+  TEST_BASE_URL,
+  TEST_WATCHLIST_BASE_URL,
+} from "@crypto-markets/api/testing";
 import { screen, within } from "@testing-library/react";
-import { http } from "msw";
+import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 
 import { renderWithProviders } from "@/testing/render";
@@ -9,17 +14,22 @@ import { server } from "@/testing/server";
 import { TopCoinsScreen } from "./top-coins-screen";
 
 const marketsUrl = `${TEST_BASE_URL}/coins/markets`;
+const watchlistUrl = `${TEST_WATCHLIST_BASE_URL}/v1/watchlist`;
 
 // Waits for the top 10 from the markets fixture (Bitcoin, Ethereum).
 async function findCoinList() {
-  return screen.findByRole("list");
+  return screen.findByRole("list", { name: "Top 10 by market cap" });
+}
+
+function getWatchlistSection() {
+  return screen.getByRole("region", { name: "Watchlist" });
 }
 
 describe("TopCoinsScreen", () => {
   it("shows the top coins once loaded", async () => {
     renderWithProviders(<TopCoinsScreen />);
 
-    expect(screen.getByRole("status").textContent).toBe("Loading prices…");
+    expect(screen.getByText("Loading prices…")).toBeTruthy();
     const list = await findCoinList();
     expect(within(list).getAllByRole("listitem")).toHaveLength(2);
     expect(within(list).getByText("Bitcoin")).toBeTruthy();
@@ -27,10 +37,13 @@ describe("TopCoinsScreen", () => {
   });
 
   it("fetches a coin's details only when its row is expanded", async () => {
-    // Record every path the app requests (handlers stay as they are).
+    // Record every path the app requests from the proxy (handlers stay as
+    // they are). The watchlist API's requests aren't part of this.
     const requestedPaths: string[] = [];
     server.events.on("request:start", ({ request }) => {
-      requestedPaths.push(new URL(request.url).pathname);
+      if (request.url.startsWith(TEST_BASE_URL)) {
+        requestedPaths.push(new URL(request.url).pathname);
+      }
     });
     const { user } = renderWithProviders(<TopCoinsScreen />);
     await findCoinList();
@@ -113,5 +126,99 @@ describe("TopCoinsScreen", () => {
 
     await findCoinList();
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  describe("watchlist", () => {
+    it("adds a starred coin to the watchlist section and removes it again", async () => {
+      // The details fixture is Bitcoin only. Ethereum (#2 by market cap)
+      // shows the watchlist numbering its own rows.
+      server.use(
+        http.get(`${TEST_BASE_URL}/coins/ethereum`, () =>
+          HttpResponse.json({
+            ...coinDetailsFixture("gbp"),
+            id: "ethereum",
+            name: "Ethereum",
+            symbol: "eth",
+          }),
+        ),
+      );
+      const { user } = renderWithProviders(<TopCoinsScreen />);
+      const topCoins = await findCoinList();
+      expect(
+        await within(getWatchlistSection()).findByText(
+          "Star a coin to follow it here.",
+        ),
+      ).toBeTruthy();
+
+      await user.click(within(topCoins).getByRole("button", { name: /Ethereum/ }));
+      await user.click(
+        await screen.findByRole("button", { name: "Add Ethereum to watchlist" }),
+      );
+
+      // Numbered by place in the watchlist, not by global rank (#2).
+      const watched = await within(getWatchlistSection()).findByRole("list", {
+        name: "Watchlist",
+      });
+      const rows = within(watched).getAllByRole("listitem");
+      expect(rows).toHaveLength(1);
+      expect(rows[0].textContent).toMatch(/^1.*Ethereum/);
+
+      await user.click(
+        screen.getByRole("button", { name: "Remove Ethereum from watchlist" }),
+      );
+      expect(
+        await within(getWatchlistSection()).findByText(
+          "Star a coin to follow it here.",
+        ),
+      ).toBeTruthy();
+    });
+
+    it("flips the star back and says why when an add fails", async () => {
+      server.use(
+        http.put(`${watchlistUrl}/:coinId`, () =>
+          proxyError(409, "watchlist_full"),
+        ),
+      );
+      const { user } = renderWithProviders(<TopCoinsScreen />);
+      const topCoins = await findCoinList();
+
+      await user.click(within(topCoins).getByRole("button", { name: /Bitcoin/ }));
+      await user.click(
+        await screen.findByRole("button", { name: "Add Bitcoin to watchlist" }),
+      );
+
+      expect(await screen.findByText(/watchlist is full/i)).toBeTruthy();
+      expect(
+        screen.getByRole("button", { name: "Add Bitcoin to watchlist" }),
+      ).toBeTruthy();
+      expect(
+        within(getWatchlistSection()).getByText("Star a coin to follow it here."),
+      ).toBeTruthy();
+    });
+
+    it("keeps the top 10 working when the watchlist can't load", async () => {
+      server.use(
+        http.get(watchlistUrl, () => proxyError(503, "upstream_error"), {
+          once: true,
+        }),
+      );
+      const { user } = renderWithProviders(<TopCoinsScreen />);
+
+      const section = getWatchlistSection();
+      expect(
+        await within(section).findByText("Couldn't load your watchlist."),
+      ).toBeTruthy();
+      expect(within(await findCoinList()).getAllByRole("listitem")).toHaveLength(2);
+
+      // The one-off failure is used up, so the retry gets the empty watchlist.
+      await user.click(
+        within(section).getByRole("button", {
+          name: "Try loading your watchlist again",
+        }),
+      );
+      expect(
+        await within(section).findByText("Star a coin to follow it here."),
+      ).toBeTruthy();
+    });
   });
 });

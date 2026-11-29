@@ -1,6 +1,11 @@
 import type { DisplayError } from "@crypto-markets/api";
 
-import { formatWait, refreshErrorMessage } from "@/utils/error-copy";
+import {
+  formatWait,
+  preferencesErrorMessage,
+  refreshErrorMessage,
+  watchlistErrorMessage,
+} from "@/utils/error-copy";
 
 const updatedAt = Date.parse("2026-11-19T14:05:00Z");
 const now = updatedAt + 12 * 60 * 1000;
@@ -50,6 +55,40 @@ describe("refreshErrorMessage", () => {
   it("leaves out the age when the data has no time", () => {
     expect(refreshErrorMessage(error({ kind: "offline" }), null, now)).toBe(
       "Can't connect",
+    );
+  });
+});
+
+describe("watchlistErrorMessage", () => {
+  it("passes on the API's message for a full watchlist", () => {
+    const full = error({ kind: "watchlist-full", message: "Your watchlist is full." });
+    expect(watchlistErrorMessage(full)).toBe("Your watchlist is full.");
+  });
+
+  it("tells the user how long to wait when rate-limited", () => {
+    expect(
+      watchlistErrorMessage(error({ kind: "rate-limited", retryAfterSeconds: 30 })),
+    ).toBe("Watchlist not updated · try again in 30 s");
+  });
+
+  it("says when the device is offline, and stays generic otherwise", () => {
+    expect(watchlistErrorMessage(error({ kind: "offline" }))).toBe(
+      "Can't connect · watchlist not updated",
+    );
+    // Not the shared message, which talks about market data.
+    expect(watchlistErrorMessage(error({ kind: "unavailable" }))).toBe(
+      "Couldn't update your watchlist",
+    );
+  });
+});
+
+describe("preferencesErrorMessage", () => {
+  it("says when the device is offline, and stays generic otherwise", () => {
+    expect(preferencesErrorMessage(error({ kind: "offline" }))).toBe(
+      "Can't connect · choice not saved",
+    );
+    expect(preferencesErrorMessage(error({ kind: "unavailable" }))).toBe(
+      "Couldn't save your choice",
     );
   });
 });

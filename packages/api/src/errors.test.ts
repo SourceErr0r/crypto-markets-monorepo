@@ -36,6 +36,17 @@ describe("httpErrorMessage", () => {
   });
 });
 
+describe("httpErrorMessage with a code", () => {
+  it("prefers a message for the code over the status", () => {
+    expect(httpErrorMessage(409, "watchlist_full")).toMatch(/watchlist is full \(50 coins\)/i);
+  });
+
+  it("falls back to the status for unknown codes", () => {
+    expect(httpErrorMessage(429, "rate_limited")).toBe(httpErrorMessage(429));
+    expect(httpErrorMessage(500, "constructor")).toBe(httpErrorMessage(500));
+  });
+});
+
 describe("toDisplayError", () => {
   it.each([
     [{ kind: "network" } as const, "offline"],
@@ -43,6 +54,7 @@ describe("toDisplayError", () => {
     [{ kind: "http", status: 408 } as const, "timeout"],
     [{ kind: "http", status: 429 } as const, "rate-limited"],
     [{ kind: "http", status: 404 } as const, "not-found"],
+    [{ kind: "http", status: 409, code: "watchlist_full" } as const, "watchlist-full"],
     [{ kind: "http", status: 502 } as const, "unavailable"],
     [{ kind: "http", status: 400 } as const, "unknown"],
     [{ kind: "invalid-response" } as const, "unknown"],

@@ -17,21 +17,26 @@ Design decisions and an audit of the API layer, with the plan for what comes nex
 
 ## Build and run
 
-The app gets its data from a small API proxy (`apps/proxy`, a Cloudflare Worker) that runs locally. Start it first, then the app, in two terminals from the repository root:
+The app gets market data from a small API proxy (`apps/proxy`) and keeps the user's watchlist and preferences in the watchlist API (`apps/api`). Both are Cloudflare Workers that run locally. Start them first, then the app, in three terminals from the repository root:
 
 ```bash
 pnpm install
 pnpm proxy     # terminal 1: API proxy on http://localhost:8787
-pnpm start     # terminal 2: Expo development server
+pnpm api       # terminal 2: watchlist API on http://localhost:8788
+pnpm start     # terminal 3: Expo development server
 ```
 
-With the Expo development server running, press `i` to open the iOS Simulator or `a` to open an Android emulator. Both can run side by side: the app reaches the proxy at `localhost` on iOS and web, and at `10.0.2.2` (the emulator's address for your machine) on Android. `pnpm web` also starts the Expo app's web version.
+`pnpm api` applies the local database migrations first, and may ask you to confirm the first time. Without it the app still shows market data; only the watchlist and saved currency are unavailable.
+
+With the Expo development server running, press `i` to open the iOS Simulator or `a` to open an Android emulator. Both can run side by side: the app reaches the local servers at `localhost` on iOS and web, and at `10.0.2.2` (the emulator's address for your machine) on Android. `pnpm web` also starts the Expo app's web version.
 
 **Next.js web app:** with the proxy running, `pnpm web:next` starts it on http://localhost:3000. It calls the proxy at `localhost:8787` by default; to use another proxy, set `NEXT_PUBLIC_API_BASE_URL` in `apps/web/.env.local` (copy it from `apps/web/.env.example`).
 
+**Watchlist API:** the apps' own backend (`apps/api`, a Cloudflare Worker with a local D1 database). Each app creates an anonymous user on first use: mobile keeps its token in SecureStore, the Next.js app in `localStorage`. Until accounts exist, the two apps have separate watchlists. The contract is in [docs/watchlist-api.md](docs/watchlist-api.md).
+
 All of these run without any configuration. Add an API key if you want higher rate limits.
 
-**Physical device:** start the proxy with `pnpm proxy --ip 0.0.0.0`, then set `EXPO_PUBLIC_API_BASE_URL=http://<your-LAN-IP>:8787` in `apps/mobile/.env.local` (copy it from `apps/mobile/.env.example`). Restart the Expo server after changing it.
+**Physical device:** start the servers with `pnpm proxy --ip 0.0.0.0` and `pnpm api --ip 0.0.0.0`, then set `EXPO_PUBLIC_API_BASE_URL=http://<your-LAN-IP>:8787` and `EXPO_PUBLIC_WATCHLIST_API_URL=http://<your-LAN-IP>:8788` in `apps/mobile/.env.local` (copy it from `apps/mobile/.env.example`). Restart the Expo server after changing them.
 
 ## API proxy and key
 
@@ -71,6 +76,7 @@ apps/
       constants/    Currencies, locale and theme
   web/            Next.js web app (client-rendered), same src/ layout as mobile
   proxy/          API proxy (Cloudflare Worker): allow-list, caching, rate limiting
+  api/            Watchlist API (Cloudflare Worker + D1): users, watchlist, preferences
 packages/
   api/            Shared API layer: client, zod schemas, error mapping, TanStack Query
                   hooks, and MSW handlers for tests (@crypto-markets/api/testing)
@@ -85,6 +91,7 @@ pnpm android      # Start Expo and open Android emulator
 pnpm web          # Start the Expo app's web version
 pnpm web:next     # Start the Next.js web app
 pnpm proxy        # Start the API proxy locally
+pnpm api          # Start the watchlist API locally
 pnpm test         # Run tests in every workspace package
 pnpm lint         # Lint every workspace package
 pnpm typecheck    # Type-check every workspace package
@@ -92,4 +99,4 @@ pnpm typecheck    # Type-check every workspace package
 
 All commands run from the repository root. CI runs `pnpm lint`, `pnpm typecheck` and `pnpm test` on every pull request and push to `main`, then builds the web app (see `.github/workflows/ci.yml`). To add a dependency to the app, run `npx expo install <package>` inside `apps/mobile`.
 
-Tests cover the API layer, hooks and formatting utilities, plus screen tests for the web app. The mobile app has no UI tests yet. The shared API package runs on Vitest with [MSW](https://mswjs.io) standing in for the proxy; the web app's screen tests use Vitest, React Testing Library and the same MSW handlers; the mobile app uses Jest (`jest-expo`).
+Tests cover the API layer, hooks and formatting utilities, plus screen tests for the web app and tests for a few mobile components. The proxy and watchlist API are tested with Vitest inside the Workers runtime, the watchlist API against a local D1 database. The shared API package runs on Vitest with [MSW](https://mswjs.io) standing in for the proxy; the web app's screen tests use Vitest, React Testing Library and the same MSW handlers; the mobile app uses Jest (`jest-expo`).

@@ -1,5 +1,8 @@
-// Maps API proxy failures to messages that are safe to show to users.
-// The proxy's error format and codes: apps/proxy/src/http.ts
+import { WATCHLIST_MAX_ITEMS } from "./watchlist-schemas";
+
+// Maps API failures to messages that are safe to show to users. The proxy
+// and the watchlist API share one error format; their codes are in
+// apps/proxy/src/http.ts and docs/watchlist-api.md.
 
 export const NETWORK_ERROR_MESSAGE =
   "Can't reach the server. Check your internet connection and try again.";
@@ -26,7 +29,18 @@ const STATUS_MESSAGES: Record<number, string> = {
   504: UNAVAILABLE_MESSAGE,
 };
 
-// The proxy's error body: { "error": { "code": "...", "message": "..." } }.
+// Codes whose meaning the status alone doesn't carry: a 409 could mean many
+// things, `watchlist_full` means one.
+// A Map, not an object: a code like "constructor" must not find a prototype
+// property.
+const CODE_MESSAGES = new Map([
+  [
+    "watchlist_full",
+    `Your watchlist is full (${WATCHLIST_MAX_ITEMS} coins). Remove one to add another.`,
+  ],
+]);
+
+// The error body of both APIs: { "error": { "code": "...", "message": "..." } }.
 export type ApiErrorResponse = {
   error?: { code?: string; message?: string };
 };
@@ -63,8 +77,9 @@ export class ApiError extends Error {
   }
 }
 
-export function httpErrorMessage(status: number) {
+export function httpErrorMessage(status: number, code?: string) {
   return (
+    (code === undefined ? undefined : CODE_MESSAGES.get(code)) ??
     STATUS_MESSAGES[status] ??
     // Other server errors are not the user's fault, so say so.
     (status >= 500 ? UNAVAILABLE_MESSAGE : UNKNOWN_ERROR_MESSAGE)
@@ -99,6 +114,7 @@ export function isRetryable(error: unknown) {
 // - timeout: the server was too slow
 // - rate-limited: we sent too many requests (429)
 // - not-found: the coin doesn't exist (404)
+// - watchlist-full: adding a coin to a full watchlist (409 watchlist_full)
 // - unavailable: a server-side problem (5xx)
 // - unknown: anything else, including bad responses and our own bugs
 export type DisplayErrorKind =
@@ -106,6 +122,7 @@ export type DisplayErrorKind =
   | "timeout"
   | "rate-limited"
   | "not-found"
+  | "watchlist-full"
   | "unavailable"
   | "unknown";
 
@@ -122,6 +139,7 @@ function displayKind(error: ApiError): DisplayErrorKind {
   if (error.kind === "timeout" || error.status === 408) return "timeout";
   if (error.status === 429) return "rate-limited";
   if (error.status === 404) return "not-found";
+  if (error.code === "watchlist_full") return "watchlist-full";
   if ((error.status ?? 0) >= 500) return "unavailable";
   return "unknown";
 }
