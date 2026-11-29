@@ -154,6 +154,9 @@ function useWatchlistWrite(coinId: string, watched: boolean) {
     mutate: () => mutation.mutate(),
     error: mutation.error ? toDisplayError(mutation.error) : null,
     isPending: mutation.isPending,
+    // When the latest write started (0 before any). Tells which of two writes
+    // is newer, and gives each failure its own key.
+    submittedAt: mutation.submittedAt,
   };
 }
 
@@ -165,4 +168,27 @@ export function useAddToWatchlist(coinId: string) {
 export function useRemoveFromWatchlist(coinId: string) {
   const { mutate, ...state } = useWatchlistWrite(coinId, false);
   return { remove: mutate, ...state };
+}
+
+// Everything a star button needs for one coin: whether it's watched, a toggle,
+// and the error from the latest write.
+export function useToggleWatchlist(coinId: string) {
+  const watchlist = useWatchlist();
+  const add = useAddToWatchlist(coinId);
+  const remove = useRemoveFromWatchlist(coinId);
+  const isWatched = watchlist.coinIds.includes(coinId);
+  // Only the latest write's result matters: an add that failed before a
+  // remove that worked is old news.
+  const latest = add.submittedAt >= remove.submittedAt ? add : remove;
+
+  return {
+    isWatched,
+    // Until the watchlist first loads, a tap could go either way.
+    isLoading: watchlist.isLoading,
+    toggle: () => (isWatched ? remove.remove() : add.add()),
+    error: latest.error,
+    // Changes with each write, so a screen can show each failure once
+    // (e.g. as a Toast's key).
+    errorKey: latest.submittedAt,
+  };
 }
