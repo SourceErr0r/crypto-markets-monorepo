@@ -3,17 +3,29 @@
 import {
   ApiClientProvider,
   createApiClient,
+  createWatchlistClient,
   retryDelay,
   shouldRetry,
+  WatchlistClientProvider,
 } from "@crypto-markets/api";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
+
+import { createBrowserTokenStore } from "@/utils/token-store";
 
 // The browser talks to our API proxy (apps/proxy), which holds the CoinGecko
 // key. Not a secret: NEXT_PUBLIC_* values are inlined into the bundle at build
 // time. Without it, use `pnpm proxy` (wrangler dev) on this machine.
 const apiClient = createApiClient(
   process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8787",
+);
+
+// The watchlist API (apps/api, `pnpm api`). The client signs up an anonymous
+// user on first use and keeps the token in localStorage. Nothing reads storage
+// until a watchlist query runs, and queries only run in the browser.
+const watchlistClient = createWatchlistClient(
+  process.env.NEXT_PUBLIC_WATCHLIST_API_URL || "http://localhost:8788",
+  { tokenStore: createBrowserTokenStore() },
 );
 
 function createQueryClient() {
@@ -38,7 +50,9 @@ export function Providers({ children }: { children: ReactNode }) {
 
   return (
     <ApiClientProvider client={apiClient}>
-      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+      <WatchlistClientProvider client={watchlistClient}>
+        <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+      </WatchlistClientProvider>
     </ApiClientProvider>
   );
 }
