@@ -107,7 +107,7 @@ async function send<T>(
       .json()
       .catch(() => null)) as ApiErrorResponse | null;
     const code = errorBody?.error?.code;
-    throw new ApiError(httpErrorMessage(response.status), {
+    throw new ApiError(httpErrorMessage(response.status, code), {
       kind: "http",
       status: response.status,
       code,
