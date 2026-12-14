@@ -280,20 +280,59 @@ describe("routing", () => {
   });
 });
 
-describe("headers", () => {
-  it("marks every response uncacheable and readable from any origin", async () => {
+// Origins come from ALLOWED_ORIGINS in wrangler.jsonc; matching rules are in
+// cors.test.ts.
+describe("headers and origins", () => {
+  const WEB = "https://crypto-markets-web.sourceerror.workers.dev";
+  const PREVIEW = "https://pr-24-crypto-markets-web.sourceerror.workers.dev";
+
+  it("marks every response uncacheable and readable by the web app", async () => {
     const token = await newUser();
-    for (const response of [await call("GET", "/v1/watchlist", { token }), await call("GET", "/v1/nope")]) {
+    const headers = { Origin: WEB };
+    for (const response of [
+      await call("GET", "/v1/watchlist", { token, headers }),
+      await call("GET", "/v1/nope", { headers }),
+    ]) {
       expect(response.headers.get("Cache-Control")).toBe("no-store");
-      expect(response.headers.get("Access-Control-Allow-Origin")).toBe("*");
+      expect(response.headers.get("Access-Control-Allow-Origin")).toBe(WEB);
+      expect(response.headers.get("Access-Control-Expose-Headers")).toContain("WWW-Authenticate");
+      expect(response.headers.get("Vary")).toBe("Origin");
     }
   });
 
-  it("answers CORS preflight requests", async () => {
-    const response = await call("OPTIONS", "/v1/watchlist/bitcoin");
+  it.each([WEB, PREVIEW, "http://localhost:3000"])("answers CORS preflight requests from %s", async (origin) => {
+    const response = await call("OPTIONS", "/v1/watchlist/bitcoin", { headers: { Origin: origin } });
     expect(response.status).toBe(204);
+    expect(response.headers.get("Access-Control-Allow-Origin")).toBe(origin);
     expect(response.headers.get("Access-Control-Allow-Methods")).toContain("PUT");
     expect(response.headers.get("Access-Control-Allow-Headers")).toBe("Authorization, Content-Type");
+  });
+
+  it("serves requests without an Origin (native apps) with no CORS headers", async () => {
+    const response = await call("POST", "/v1/user");
+    expect(response.status).toBe(201);
+    expect(response.headers.get("Access-Control-Allow-Origin")).toBeNull();
+  });
+
+  it("refuses other sites, preflight included, before auth or rate limits", async () => {
+    const token = await newUser();
+    const headers = { Origin: "https://evil.example" };
+    for (const response of [
+      await call("OPTIONS", "/v1/watchlist/bitcoin", { headers }),
+      await call("GET", "/v1/watchlist", { token, headers }),
+      await call("GET", "/v1/watchlist", { headers }), // no token: still 403, not 401
+    ]) {
+      expect(response.status).toBe(403);
+      expect(await errorCode(response)).toBe("origin_not_allowed");
+      expect(response.headers.get("Access-Control-Allow-Origin")).toBeNull();
+    }
+
+    // Refused user creation didn't happen and didn't use the IP's quota.
+    const ip = crypto.randomUUID();
+    expect((await call("POST", "/v1/user", { ip, headers })).status).toBe(403);
+    for (let i = 0; i < 5; i++) {
+      expect((await call("POST", "/v1/user", { ip })).status).toBe(201);
+    }
   });
 });
 

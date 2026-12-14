@@ -13,6 +13,17 @@
   "workers_dev": true,
   "preview_urls": false,
 
+  // Web pages allowed to call this Worker from a browser (see src/cors.ts).
+  // "*" stands for one hostname label: PR previews (pr-<n>-...) and
+  // per-version URLs (<hex>-...). Only our account can create hostnames under
+  // sourceerror.workers.dev. http://localhost on any port is always allowed.
+  "vars": {
+    "ALLOWED_ORIGINS": [
+      "https://crypto-markets-web.sourceerror.workers.dev",
+      "https://*-crypto-markets-web.sourceerror.workers.dev"
+    ]
+  },
+
   // The proxy uses 8787 locally.
   "dev": { "port": 8788 },
 
