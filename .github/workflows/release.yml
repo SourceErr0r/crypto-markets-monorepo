@@ -70,6 +70,8 @@ jobs:
       # Studio's "Generate Signed APK" uses) override that without editing
       # generated files. The JS bundle is built in production mode, so it
       # inlines the URLs in apps/mobile/.env.production.
+      # arm64-v8a only: every modern phone and Apple-silicon emulator. Native
+      # code is compiled once per ABI, so the default four cost build time.
       - name: Build the signed APK
         working-directory: apps/mobile/android
         env:
@@ -79,6 +81,7 @@ jobs:
           KEY_ALIAS: ${{ vars.ANDROID_KEY_ALIAS }}
         run: >-
           ./gradlew app:assembleRelease --no-daemon
+          -PreactNativeArchitectures=arm64-v8a
           -Pandroid.injected.signing.store.file="$RUNNER_TEMP/upload.keystore"
           -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD"
           -Pandroid.injected.signing.key.alias="$KEY_ALIAS"
