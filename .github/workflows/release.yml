@@ -1,0 +1,119 @@
+# Build a signed Android APK for a version tag and attach it to a GitHub
+# Release. Locally and on GitHub's free runners, not EAS: prebuild generates
+# the android/ project from app.json, then Gradle builds and signs it.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+# Two pushes of the same tag never build at once.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # Holds the signing secrets. Limit it to `v*` tags in repo settings so a
+    # branch workflow can't read the keystore.
+    environment: release
+    steps:
+      # No token left in .git/config: the build runs third-party Gradle and
+      # npm code alongside the keystore, so it gets nothing it doesn't need.
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # The tag is the release name; app.json's version is what the app shows.
+      # Catch a forgotten version bump before a 20-minute build.
+      - name: Check the tag matches app.json
+        run: |
+          version=$(node -p "require('./apps/mobile/app.json').expo.version")
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match app.json version $version"
+            exit 1
+          fi
+
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # React Native 0.86's Gradle plugin targets JDK 17. No Gradle cache:
+      # android/ doesn't exist until prebuild, and releases are rare.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # android/ is generated, never committed (Continuous Native Generation).
+      # Dependencies are already installed above.
+      - name: Generate the Android project
+        working-directory: apps/mobile
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Decode the upload keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload.keystore"
+
+      # The generated build.gradle signs release builds with the debug key.
+      # The Android Gradle Plugin's injected signing properties (what Android
+      # Studio's "Generate Signed APK" uses) override that without editing
+      # generated files. The JS bundle is built in production mode, so it
+      # inlines the URLs in apps/mobile/.env.production.
+      # arm64-v8a only: every modern phone and Apple-silicon emulator. Native
+      # code is compiled once per ABI, so the default four cost build time.
+      - name: Build the signed APK
+        working-directory: apps/mobile/android
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          # A variable, not a secret: the alias isn't sensitive, and a secret
+          # would mask every occurrence of its value ("upload") in the logs.
+          KEY_ALIAS: ${{ vars.ANDROID_KEY_ALIAS }}
+        run: >-
+          ./gradlew app:assembleRelease --no-daemon
+          -PreactNativeArchitectures=arm64-v8a
+          -Pandroid.injected.signing.store.file="$RUNNER_TEMP/upload.keystore"
+          -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD"
+          -Pandroid.injected.signing.key.alias="$KEY_ALIAS"
+          -Pandroid.injected.signing.key.password="$KEYSTORE_PASSWORD"
+
+      - name: Name the APK after the release
+        run: mv apps/mobile/android/app/build/outputs/apk/release/app-release.apk "crypto-markets-$GITHUB_REF_NAME.apk"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: apk
+          path: crypto-markets-${{ github.ref_name }}.apk
+          if-no-files-found: error
+
+  publish:
+    needs: android
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # The only job that can write to the repo, and it runs no project code.
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: apk
+
+      - name: Create the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh release create "$GITHUB_REF_NAME"
+          "crypto-markets-$GITHUB_REF_NAME.apk"
+          --repo "$GITHUB_REPOSITORY"
+          --verify-tag
+          --generate-notes
