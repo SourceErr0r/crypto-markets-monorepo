@@ -1,0 +1,58 @@
+# Deploy the Cloudflare Workers after CI passes on main.
+# The watchlist API's D1 migrations run before its deploy, so the database
+# schema is always at least as new as the code that reads it.
+name: Deploy
+
+on:
+  # Runs when the CI workflow finishes, so only checked code ships.
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  # Manual re-deploy from the Actions tab (deploys the selected branch).
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Never cancel a deploy halfway; queue the next one behind it instead.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  workers:
+    # workflow_run also fires for failed runs and for fork PRs whose branch
+    # is named main, so require a successful push to main.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Holds the deploy history; protection rules can be added in repo settings.
+    environment: production
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      # workflow_run checks out the default branch's latest commit by default;
+      # pin to the exact commit CI tested.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      # Installs the Wrangler version pinned in each Worker's package.json.
+      - run: pnpm install --frozen-lockfile
+
+      # Non-interactive in CI: Wrangler applies pending migrations without asking.
+      - run: pnpm --filter watchlist-api db:migrate:remote
+      # `run` is required: `pnpm deploy` is a built-in pnpm command.
+      - run: pnpm --filter watchlist-api run deploy
+      - run: pnpm --filter proxy run deploy
