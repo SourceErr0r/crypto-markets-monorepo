@@ -10,7 +10,7 @@ It runs as its own Cloudflare Worker (`apps/api`) with a D1 database. Market dat
 - **JSON** in and out, `Content-Type: application/json`. Field names are camelCase. Timestamps are ISO 8601 strings in UTC (`"2026-11-27T14:03:00.000Z"`).
 - **Auth.** Every route except `POST /v1/user` needs `Authorization: Bearer <token>`.
 - **No caching.** Every response is `Cache-Control: no-store`, because it is one user's data.
-- **CORS.** Any origin may call the API, and `Authorization` and `Content-Type` are allowed request headers. This is safe because the token is sent explicitly in a header, not as a cookie: a page on another site can't make a browser send it, so there is no cross-site request forgery to defend against. CORS will still be narrowed to the web app's domain when it is deployed.
+- **CORS.** Browsers may call the API only from the web app: its production URL, its preview URLs, and `http://localhost` on any port for local development (`ALLOWED_ORIGINS` in `apps/api/wrangler.jsonc`). Those origins get `Access-Control-Allow-Origin` set to their own origin, with `Vary: Origin`; `Authorization` and `Content-Type` are allowed request headers. A request with any other `Origin`, preflight included, gets `403 origin_not_allowed` before authentication or rate limiting, with no CORS headers. Requests without an `Origin` (the native apps, server-side tools) are unaffected. The token travels in a header, not a cookie, so there is no cross-site request forgery to defend against either way; the origin check stops other sites from building on the API, and it isn't access control, since a client outside a browser can send any `Origin`.
 - **Validation.** Request bodies and path params are checked with zod schemas shared from `@crypto-markets/api`, so clients and server use the same rules. Unknown body fields are rejected, not ignored, so a typo like `"curency"` fails loudly. A body is checked in order: media type (415), size (413), then JSON and schema (400). Routes documented with no body ignore one if it is sent.
 
 ## Errors
@@ -27,6 +27,7 @@ Every error has the same shape as the API proxy's errors:
 |---|---|---|
 | 400 | `invalid_request` | Malformed JSON, a body that fails validation, an invalid coin id |
 | 401 | `unauthorized` | Missing, malformed or unknown token. Sent with `WWW-Authenticate: Bearer` |
+| 403 | `origin_not_allowed` | A browser request from a site other than the web app (see CORS). No CORS headers, so the page can't read it |
 | 404 | `not_found` | Unknown route |
 | 405 | `method_not_allowed` | Known route, wrong method. Sent with an `Allow` header |
 | 409 | `watchlist_full` | Adding a coin when the watchlist already has 50 |
