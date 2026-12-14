@@ -7,9 +7,15 @@
   "compatibility_date": "2026-11-01",
   "observability": { "enabled": true },
 
-  // Response cache (see src/cache.ts). No id: Wrangler creates the namespace
-  // on first deploy, and `wrangler dev` uses a local simulation.
-  "kv_namespaces": [{ "binding": "CACHE" }],
+  // Served at crypto-markets-proxy.<subdomain>.workers.dev. No per-version
+  // preview URLs: each would be another public way in to the API key's budget.
+  "workers_dev": true,
+  "preview_urls": false,
+
+  // Response cache (see src/cache.ts). Created once with
+  // `wrangler kv namespace create`; the id is committed so every CI deploy
+  // uses the same namespace. Not a secret. `wrangler dev` uses a local simulation.
+  "kv_namespaces": [{ "binding": "CACHE", "id": "ef100d85eba04bcfa13fa3100bcfe8bc" }],
 
   // Per-IP limit (see src/index.ts). Counts are per Cloudflare location and
   // approximate. Period must be 10 or 60 seconds.
