@@ -8,6 +8,11 @@
   "compatibility_date": "2026-11-01",
   "observability": { "enabled": true },
 
+  // Served at crypto-markets-api.<subdomain>.workers.dev. No per-version
+  // preview URLs: they'd write to the same production database.
+  "workers_dev": true,
+  "preview_urls": false,
+
   // The proxy uses 8787 locally.
   "dev": { "port": 8788 },
 
