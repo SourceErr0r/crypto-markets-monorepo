@@ -74,7 +74,9 @@ jobs:
         working-directory: apps/mobile/android
         env:
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          # A variable, not a secret: the alias isn't sensitive, and a secret
+          # would mask every occurrence of its value ("upload") in the logs.
+          KEY_ALIAS: ${{ vars.ANDROID_KEY_ALIAS }}
         run: >-
           ./gradlew app:assembleRelease --no-daemon
           -Pandroid.injected.signing.store.file="$RUNNER_TEMP/upload.keystore"

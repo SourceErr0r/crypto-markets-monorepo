@@ -108,4 +108,4 @@ Pushing a `v*` tag builds a signed APK on GitHub Actions (no EAS) and attaches i
 1. In `apps/mobile/app.json`, set `expo.version` to the new version and increase `expo.android.versionCode` by one.
 2. Merge that change to `main`, then tag it: `git tag v1.1.0 && git push origin v1.1.0`. The workflow fails early if the tag doesn't match `expo.version`.
 
-Signing uses the upload keystore stored in the `release` environment's secrets (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`).
+Signing uses the upload keystore stored in the `release` environment: secrets `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD`, and variable `ANDROID_KEY_ALIAS`.
