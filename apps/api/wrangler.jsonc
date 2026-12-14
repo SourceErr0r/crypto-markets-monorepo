@@ -11,13 +11,16 @@
   // The proxy uses 8787 locally.
   "dev": { "port": 8788 },
 
-  // No database_id: Wrangler creates the database on first deploy, and
-  // `wrangler dev` uses a local SQLite file under .wrangler/.
-  // Schema changes are files in migrations/ (`pnpm db:migrate` applies them).
+  // Created once with `wrangler d1 create`; the id is committed so every CI
+  // deploy targets the same database. Not a secret: it only works with an
+  // API token. `wrangler dev` uses a local SQLite file under .wrangler/.
+  // Schema changes are files in migrations/ (`pnpm db:migrate` applies them
+  // locally; the deploy workflow applies them remotely before deploying).
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "crypto-markets-api",
+      "database_id": "8112e446-db74-4ece-ad28-1a74a151aac7",
       "migrations_dir": "migrations"
     }
   ],
