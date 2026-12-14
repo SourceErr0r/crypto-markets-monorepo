@@ -11,5 +11,6 @@ export default defineConfig([
     // would route them through our own server to resize them, for no gain.
     rules: { "@next/next/no-img-element": "off" },
   },
-  globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts"]),
+  // .open-next/ is the Cloudflare build output (`pnpm run deploy` / `preview`).
+  globalIgnores([".next/**", ".open-next/**", "out/**", "build/**", "next-env.d.ts"]),
 ]);

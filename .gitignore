@@ -52,4 +52,5 @@ apps/mobile/android
 
 # Next.js (apps/web)
 .next/
+.open-next/
 next-env.d.ts

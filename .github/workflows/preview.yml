@@ -1,0 +1,53 @@
+# Upload a preview of the web app for each pull request.
+# Each PR gets a stable URL (pr-<number>-crypto-markets-web...), shown as
+# "View deployment" on the PR. A preview is a new Worker version that serves
+# only that URL; production keeps serving the deployed version.
+# Previews call the production proxy and watchlist API.
+name: Preview
+
+on:
+  pull_request:
+    # Only changes that can alter what the web app shows.
+    paths:
+      - apps/web/**
+      - packages/api/**
+      - pnpm-lock.yaml
+
+permissions:
+  contents: read
+
+# A new push to the PR replaces a preview that is still building.
+concurrency:
+  group: preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    # Fork PRs get no secrets, so skip them instead of failing.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Its own token: Workers Scripts edit only, no D1 or KV access.
+    environment:
+      name: preview
+      url: https://pr-${{ github.event.pull_request.number }}-crypto-markets-web.sourceerror.workers.dev
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # Runs `wrangler versions upload` (not deploy). pnpm appends the flag to
+      # the script's last command, and OpenNext passes it on to Wrangler.
+      # No `--` before it: pnpm would forward that literally.
+      - run: >-
+          pnpm --filter web run upload
+          --preview-alias pr-${{ github.event.pull_request.number }}

@@ -1,4 +1,4 @@
-# Deploy the Cloudflare Workers after CI passes on main.
+# Deploy the Cloudflare Workers, then the web app, after CI passes on main.
 # The watchlist API's D1 migrations run before its deploy, so the database
 # schema is always at least as new as the code that reads it.
 name: Deploy
@@ -56,3 +56,31 @@ jobs:
       # `run` is required: `pnpm deploy` is a built-in pnpm command.
       - run: pnpm --filter watchlist-api run deploy
       - run: pnpm --filter proxy run deploy
+
+  web:
+    # The web app calls the proxy and the watchlist API from the browser, so
+    # it ships only after both are live. `needs` also skips it whenever the
+    # workers job is skipped or fails.
+    needs: workers
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # OpenNext runs `next build` (API URLs from apps/web/.env.production),
+      # converts the output into a Worker, then runs `wrangler deploy`.
+      - run: pnpm --filter web run deploy

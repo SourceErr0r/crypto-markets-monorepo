@@ -1,0 +1,23 @@
+// The Next.js web app, built by OpenNext into a Cloudflare Worker.
+// https://opennext.js.org/cloudflare/get-started
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "crypto-markets-web",
+  // OpenNext's build output. Don't change these two paths.
+  "main": ".open-next/worker.js",
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "compatibility_date": "2026-11-01",
+  // nodejs_compat: Next's server code uses Node APIs.
+  // global_fetch_strictly_public: server-side fetch can't reach private IPs.
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "observability": { "enabled": true },
+
+  // Served at crypto-markets-web.<subdomain>.workers.dev. Preview URLs are
+  // fine here: the web app holds no key and no data of its own.
+  "workers_dev": true,
+  "preview_urls": true,
+
+  // Lets OpenNext call this same Worker (used by its caching internals).
+  // Must match "name".
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "crypto-markets-web" }]
+}
