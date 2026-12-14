@@ -1,20 +1,27 @@
 // Response helpers. Every response, success or error, is uncacheable (it is
-// one user's data) and carries the same CORS headers.
+// one user's data). index.ts adds the CORS headers to each with withCors.
 
-// Any origin may call the API: the token travels in a header, not a cookie, so
-// another site's page can't make a browser send it (no CSRF). Narrowed to the
-// web app's domain at deploy. Expose-Headers lets browser code read headers
-// that aren't CORS-safelisted.
-const CORS_HEADERS = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Expose-Headers": "Retry-After, WWW-Authenticate",
-};
+const BASE_HEADERS = { "Cache-Control": "no-store" };
 
-const BASE_HEADERS = { ...CORS_HEADERS, "Cache-Control": "no-store" };
+// Lets an allowed page read the response (origin from src/cors.ts; null when
+// the request had no Origin). The token travels in a header, not a cookie, so
+// another site's page can't make a browser send it (no CSRF); limiting origins
+// stops other sites building on the API. The answer depends on Origin, so say
+// so with Vary. Expose-Headers lets browser code read headers that aren't
+// CORS-safelisted.
+export function withCors(response: Response, origin: string | null): Response {
+  response.headers.append("Vary", "Origin");
+  if (origin !== null) {
+    response.headers.set("Access-Control-Allow-Origin", origin);
+    response.headers.set("Access-Control-Expose-Headers", "Retry-After, WWW-Authenticate");
+  }
+  return response;
+}
 
 export type ErrorCode =
   | "invalid_request"
   | "unauthorized"
+  | "origin_not_allowed"
   | "not_found"
   | "method_not_allowed"
   | "watchlist_full"
@@ -61,7 +68,6 @@ export function preflightResponse(): Response {
   return new Response(null, {
     status: 204,
     headers: {
-      ...CORS_HEADERS,
       "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE",
       "Access-Control-Allow-Headers": "Authorization, Content-Type",
       "Access-Control-Max-Age": "86400",

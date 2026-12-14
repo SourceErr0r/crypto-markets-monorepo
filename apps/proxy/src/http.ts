@@ -1,16 +1,22 @@
-// Response helpers shared by the handler. Every response, success or error,
-// carries the same CORS headers.
+// Response helpers shared by the handler. index.ts adds the CORS headers to
+// every response, success or error, with withCors.
 
-// The data is public, so any origin may read it. CORS only controls which
-// web pages can read responses in a browser; it is not access control.
+// Lets an allowed page read the response (origin from src/cors.ts; null when
+// the request had no Origin). The answer depends on Origin, so say so with
+// Vary: a cached copy for one origin must not be reused for another.
 // Expose-Headers lets browser clients read headers that aren't CORS-safelisted.
-const CORS_HEADERS = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Expose-Headers": "Age, Retry-After, X-Cache",
-};
+export function withCors(response: Response, origin: string | null): Response {
+  response.headers.append("Vary", "Origin");
+  if (origin !== null) {
+    response.headers.set("Access-Control-Allow-Origin", origin);
+    response.headers.set("Access-Control-Expose-Headers", "Age, Retry-After, X-Cache");
+  }
+  return response;
+}
 
 export type ErrorCode =
   | "invalid_param"
+  | "origin_not_allowed" // a web page on another site
   | "not_found"
   | "method_not_allowed"
   | "rate_limited" // this client sent too many requests
@@ -27,7 +33,7 @@ export type ApiError = {
 // Error body format: { "error": { "code": "...", "message": "..." } }.
 // `code` is stable for clients to branch on; `message` is for humans.
 export function errorResponse({ status, code, message, retryAfterSeconds }: ApiError): Response {
-  const headers: Record<string, string> = { ...CORS_HEADERS };
+  const headers: Record<string, string> = {};
   if (retryAfterSeconds !== undefined) headers["Retry-After"] = String(retryAfterSeconds);
   return Response.json({ error: { code, message } }, { status, headers });
 }
@@ -40,7 +46,6 @@ export function dataResponse(
 ): Response {
   return new Response(body, {
     headers: {
-      ...CORS_HEADERS,
       "Content-Type": "application/json",
       // Clients may store a copy but must ask us before reusing it. With
       // max-age, the device's HTTP cache answered refreshes itself, so
