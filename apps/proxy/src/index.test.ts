@@ -13,13 +13,15 @@ let upstream: MockInstance<typeof fetch>;
 
 // Each test request gets its own IP unless one is given, so the rate limit
 // only applies in the test that checks it.
-async function get(path: string, options: { method?: string; ip?: string } = {}) {
-  const { method = "GET", ip = crypto.randomUUID() } = options;
+async function get(path: string, options: { method?: string; ip?: string; origin?: string } = {}) {
+  const { method = "GET", ip = crypto.randomUUID(), origin } = options;
+  const headers: Record<string, string> = { "CF-Connecting-IP": ip };
+  if (origin) headers.Origin = origin;
   // Typed as the request a deployed Worker receives; `cf` data isn't used.
-  const request = new Request(`http://proxy.test${path}`, {
-    method,
-    headers: { "CF-Connecting-IP": ip },
-  }) as Request<unknown, IncomingRequestCfProperties>;
+  const request = new Request(`http://proxy.test${path}`, { method, headers }) as Request<
+    unknown,
+    IncomingRequestCfProperties
+  >;
   const ctx = createExecutionContext();
   const response = await worker.fetch(request, env, ctx);
   await waitOnExecutionContext(ctx); // Let the cache write finish.
@@ -46,6 +48,43 @@ beforeEach(async () => {
 
 afterEach(() => vi.restoreAllMocks());
 
+// Origins come from ALLOWED_ORIGINS in wrangler.jsonc; matching rules are in
+// cors.test.ts.
+describe("origins", () => {
+  const WEB = "https://crypto-markets-web.sourceerror.workers.dev";
+  const PREVIEW = "https://pr-24-crypto-markets-web.sourceerror.workers.dev";
+
+  it.each([WEB, PREVIEW, "http://localhost:3000"])("lets %s read responses, errors included", async (origin) => {
+    const response = await get("/coins/markets?vs_currency=btc", { origin });
+    expect(response.status).toBe(400);
+    expect(response.headers.get("Access-Control-Allow-Origin")).toBe(origin);
+    expect(response.headers.get("Access-Control-Expose-Headers")).toContain("Retry-After");
+    expect(response.headers.get("Vary")).toBe("Origin");
+  });
+
+  it("serves requests without an Origin (native apps) with no CORS headers", async () => {
+    upstreamReturns([]);
+    const response = await get(MARKETS_KEY);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Access-Control-Allow-Origin")).toBeNull();
+    expect(response.headers.get("Vary")).toBe("Origin");
+  });
+
+  it("refuses other sites before the rate limit or CoinGecko", async () => {
+    const ip = "198.51.100.9";
+    const response = await get(MARKETS_KEY, { origin: "https://evil.example", ip });
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({ error: { code: "origin_not_allowed" } });
+    expect(response.headers.get("Access-Control-Allow-Origin")).toBeNull();
+    expect(upstream).not.toHaveBeenCalled();
+
+    // The refused request didn't count against the IP's limit.
+    for (let i = 0; i < 60; i++) {
+      expect((await get("/unknown", { ip })).status).toBe(404);
+    }
+  });
+});
+
 describe("requests the proxy refuses", () => {
   it("rejects methods other than GET", async () => {
     const response = await get("/coins/markets?vs_currency=gbp", { method: "POST" });
@@ -59,7 +98,6 @@ describe("requests the proxy refuses", () => {
     expect(await response.json()).toEqual({
       error: { code: "invalid_param", message: expect.any(String) },
     });
-    expect(response.headers.get("Access-Control-Allow-Origin")).toBe("*");
     expect(upstream).not.toHaveBeenCalled();
   });
 
