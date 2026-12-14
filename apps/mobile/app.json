@@ -8,6 +8,8 @@
     "userInterfaceStyle": "dark",
     "backgroundColor": "#080B14",
     "android": {
+      "package": "com.sourceerror.cryptomarkets",
+      "versionCode": 1,
       "predictiveBackGestureEnabled": false
     },
     "web": {
