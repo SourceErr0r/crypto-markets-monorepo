@@ -100,3 +100,12 @@ pnpm typecheck    # Type-check every workspace package
 All commands run from the repository root. CI runs `pnpm lint`, `pnpm typecheck` and `pnpm test` on every pull request and push to `main`, then builds the web app (see `.github/workflows/ci.yml`). To add a dependency to the app, run `npx expo install <package>` inside `apps/mobile`.
 
 Tests cover the API layer, hooks and formatting utilities, plus screen tests for the web app and tests for a few mobile components. The proxy and watchlist API are tested with Vitest inside the Workers runtime, the watchlist API against a local D1 database. The shared API package runs on Vitest with [MSW](https://mswjs.io) standing in for the proxy; the web app's screen tests use Vitest, React Testing Library and the same MSW handlers; the mobile app uses Jest (`jest-expo`).
+
+## Releasing the Android app
+
+Pushing a `v*` tag builds a signed APK on GitHub Actions (no EAS) and attaches it to a GitHub Release (see `.github/workflows/release.yml`). The APK talks to the deployed proxy and watchlist API, whose URLs are in `apps/mobile/.env.production`.
+
+1. In `apps/mobile/app.json`, set `expo.version` to the new version and increase `expo.android.versionCode` by one.
+2. Merge that change to `main`, then tag it: `git tag v1.1.0 && git push origin v1.1.0`. The workflow fails early if the tag doesn't match `expo.version`.
+
+Signing uses the upload keystore stored in the `release` environment's secrets (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`).
