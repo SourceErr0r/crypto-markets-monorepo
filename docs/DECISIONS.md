@@ -112,9 +112,15 @@ While not part of the requirements, upon inspecting the CoinGecko API docs I not
 
 For a full implementation, I'd look to use the CoinGecko API to retrieve a full list of supported currencies, and add it to a context accessible throughout the app rather than simply passing it through route params for added flexibility.
 
-### Dark theme only
+### Light and dark themes (mobile)
 
-One theme object in `src/constants/theme.ts`. I looked at some examples of existing apps and came up with a simple theme which I felt fits the project quite well. This is limited to a dark theme only, but would be simple to add a light alternative in a full implementation.
+The app started dark-only. It now follows the system setting, and a sun/moon button on the dashboard overrides it.
+
+**Two palettes, styles built per render.** `src/constants/theme.ts` holds a light and a dark palette with the same keys, and `useThemeColors()` returns the one for the current scheme. A `StyleSheet.create` at module level runs once and can never change, so each component builds its styles from the palette as it renders; React Compiler memoises that. Light mode uses a darker accent and darker green and red for price changes: the dark theme's teal and rose fall well below 4.5:1 on white. Every text colour passes WCAG AA on each background, and text on the accent uses its own `onAccent` colour.
+
+**The override goes through `Appearance.setColorScheme`.** It changes the theme for the whole app, native elements included (alerts, keyboard, iOS header buttons), and `useColorScheme` returns the choice from then on, so components need no separate "chosen theme" state. The system setting is untouched.
+
+**The choice is stored on the device, not in the API.** The watchlist API already has a `theme` preference, but reading it means waiting for the network at launch, so the app would open in one theme and switch. Instead the choice lives in SecureStore (the storage the app already had; it isn't secret) and is applied while the splash screen is still up. The splash itself stays dark in both modes. The trade-off is that the choice doesn't follow the user to another device, and the web app keeps following the system setting.
 
 ### Testing approach
 
@@ -204,6 +210,7 @@ Three more workflows sit next to CI: one deploys the backend and web app, one up
 - Queries refetch when the app returns to the foreground (`focusManager` is wired to `AppState`), but not on reconnect: `onlineManager` still needs wiring on React Native. Once it is, offline queries pause rather than fail, and the toast will need to cover that case.
 - The search screen hides its cached results when a search fails, and a failed price-chart refresh shows no message.
 - The query cache currently lasts only for the session, so the app shows nothing on a cold start without a connection.
+- Once the theme button has been used, there is no way back to following the system setting; a settings screen (with accounts) would add a "System" option. The theme choice isn't synced through the API's `theme` preference.
 
 The API layer's gaps are reviewed in detail, with a prioritised fix plan, in [api-audit.md](api-audit.md).
 
