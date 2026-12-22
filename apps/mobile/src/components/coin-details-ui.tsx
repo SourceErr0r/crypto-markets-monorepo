@@ -9,14 +9,16 @@ import {
   type TextProps,
 } from "react-native";
 
-import { theme } from "@/constants/theme";
+import { type ThemeColors, useThemeColors } from "@/constants/theme";
 import { formatDecimal } from "@/utils/formatters";
 
 export function MutedText(props: TextProps) {
+  const styles = createStyles(useThemeColors());
   return <Text {...props} style={[styles.muted, props.style]} />;
 }
 
 export function Row({ children }: { children: ReactNode }) {
+  const styles = createStyles(useThemeColors());
   return <View style={styles.row}>{children}</View>;
 }
 
@@ -29,6 +31,7 @@ export function ActionButton({
   onPress: () => void;
   accessibilityRole?: "button" | "link";
 }) {
+  const styles = createStyles(useThemeColors());
   return (
     <Pressable
       accessibilityRole={accessibilityRole}
@@ -47,6 +50,7 @@ export function DetailSection({
   title: string;
   children: ReactNode;
 }) {
+  const styles = createStyles(useThemeColors());
   return (
     <View style={styles.card}>
       <Text accessibilityRole="header" style={styles.heading}>
@@ -66,6 +70,7 @@ export function Stat({
   value: string;
   caption?: string;
 }) {
+  const styles = createStyles(useThemeColors());
   return (
     <View style={styles.stat}>
       <Text style={styles.muted}>{label}</Text>
@@ -84,12 +89,14 @@ export function ChangeBadge({
   label: string;
   value: number | null | undefined;
 }) {
+  const colors = useThemeColors();
+  const styles = createStyles(colors);
   const color =
     value == null
-      ? theme.colors.textSecondary
+      ? colors.textSecondary
       : value < 0
-        ? theme.colors.negative
-        : theme.colors.positive;
+        ? colors.negative
+        : colors.positive;
   return (
     <View style={styles.badge}>
       <Text style={styles.muted}>{label}</Text>
@@ -109,6 +116,7 @@ export function RangeBar({
   percentage: number;
   label: string;
 }) {
+  const styles = createStyles(useThemeColors());
   return (
     <View
       accessibilityRole="progressbar"
@@ -130,62 +138,66 @@ export function LoadState({
   retry: () => void;
   label: string;
 }) {
+  const colors = useThemeColors();
+  const styles = createStyles(colors);
   return (
     <View style={styles.state} accessibilityLiveRegion="polite">
-      {!error && <ActivityIndicator color={theme.colors.accent} />}
+      {!error && <ActivityIndicator color={colors.accent} />}
       <MutedText>{error?.message ?? label}</MutedText>
       {error && <ActionButton label="Try again" onPress={retry} />}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  card: {
-    backgroundColor: theme.colors.surface,
-    borderColor: theme.colors.border,
-    borderWidth: 1,
-    borderRadius: 20,
-    padding: 20,
-    gap: 16,
-  },
-  heading: { color: theme.colors.text, fontSize: 18, fontWeight: "700" },
-  muted: { color: theme.colors.textSecondary, fontSize: 13, lineHeight: 20 },
-  row: { flexDirection: "row", flexWrap: "wrap", gap: 16 },
-  stat: { flexGrow: 1, flexBasis: "40%", gap: 4 },
-  value: { color: theme.colors.text, fontSize: 18, fontWeight: "600" },
-  badge: {
-    flexGrow: 1,
-    flexBasis: 75,
-    backgroundColor: theme.colors.surface,
-    borderRadius: 12,
-    padding: 12,
-    gap: 4,
-  },
-  change: { fontSize: 16, fontWeight: "600" },
-  track: {
-    height: 6,
-    backgroundColor: theme.colors.border,
-    borderRadius: 3,
-    overflow: "hidden",
-  },
-  fill: {
-    height: "100%",
-    backgroundColor: theme.colors.accent,
-    borderRadius: 3,
-  },
-  state: {
-    alignItems: "center",
-    paddingVertical: 32,
-    paddingHorizontal: 12,
-    gap: 16,
-  },
-  button: {
-    minHeight: 44,
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: 18,
-    borderRadius: 10,
-    backgroundColor: theme.colors.surfaceElevated,
-  },
-  buttonText: { color: theme.colors.text, fontWeight: "600", fontSize: 14 },
-});
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    card: {
+      backgroundColor: colors.surface,
+      borderColor: colors.border,
+      borderWidth: 1,
+      borderRadius: 20,
+      padding: 20,
+      gap: 16,
+    },
+    heading: { color: colors.text, fontSize: 18, fontWeight: "700" },
+    muted: { color: colors.textSecondary, fontSize: 13, lineHeight: 20 },
+    row: { flexDirection: "row", flexWrap: "wrap", gap: 16 },
+    stat: { flexGrow: 1, flexBasis: "40%", gap: 4 },
+    value: { color: colors.text, fontSize: 18, fontWeight: "600" },
+    badge: {
+      flexGrow: 1,
+      flexBasis: 75,
+      backgroundColor: colors.surface,
+      borderRadius: 12,
+      padding: 12,
+      gap: 4,
+    },
+    change: { fontSize: 16, fontWeight: "600" },
+    track: {
+      height: 6,
+      backgroundColor: colors.border,
+      borderRadius: 3,
+      overflow: "hidden",
+    },
+    fill: {
+      height: "100%",
+      backgroundColor: colors.accent,
+      borderRadius: 3,
+    },
+    state: {
+      alignItems: "center",
+      paddingVertical: 32,
+      paddingHorizontal: 12,
+      gap: 16,
+    },
+    button: {
+      minHeight: 44,
+      justifyContent: "center",
+      alignItems: "center",
+      paddingHorizontal: 18,
+      borderRadius: 10,
+      backgroundColor: colors.surfaceElevated,
+    },
+    buttonText: { color: colors.text, fontWeight: "600", fontSize: 14 },
+  });
+}

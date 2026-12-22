@@ -9,7 +9,7 @@ import {
 
 import { CryptocurrencyRow } from "@/components/cryptocurrency-row";
 import type { CurrencyCode } from "@/constants/currencies";
-import { theme } from "@/constants/theme";
+import { type ThemeColors, useThemeColors } from "@/constants/theme";
 
 type WatchlistSectionProps = {
   coins: Cryptocurrency[];
@@ -31,6 +31,8 @@ export function WatchlistSection({
   onRetry,
   onRowPress,
 }: WatchlistSectionProps) {
+  const colors = useThemeColors();
+  const styles = createStyles(colors);
   return (
     <View style={styles.section}>
       <Text accessibilityRole="header" style={styles.label}>
@@ -52,7 +54,7 @@ export function WatchlistSection({
         <View style={styles.box}>
           <ActivityIndicator
             accessibilityLabel="Loading your watchlist"
-            color={theme.colors.accent}
+            color={colors.accent}
           />
         </View>
       ) : error ? (
@@ -87,39 +89,41 @@ export function WatchlistSection({
   );
 }
 
-const styles = StyleSheet.create({
-  section: {
-    marginBottom: 12,
-  },
-  label: {
-    color: theme.colors.textSecondary,
-    fontSize: 12,
-    fontWeight: "700",
-    letterSpacing: 1.2,
-    marginBottom: 12,
-  },
-  box: {
-    alignItems: "center",
-    borderColor: theme.colors.border,
-    borderRadius: 16,
-    borderStyle: "dashed",
-    borderWidth: 1,
-    gap: 8,
-    justifyContent: "center",
-    minHeight: 76,
-    padding: 16,
-  },
-  message: {
-    color: theme.colors.textSecondary,
-    fontSize: 14,
-    textAlign: "center",
-  },
-  retry: {
-    color: theme.colors.accent,
-    fontSize: 14,
-    fontWeight: "700",
-  },
-  pressed: {
-    opacity: 0.6,
-  },
-});
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    section: {
+      marginBottom: 12,
+    },
+    label: {
+      color: colors.textSecondary,
+      fontSize: 12,
+      fontWeight: "700",
+      letterSpacing: 1.2,
+      marginBottom: 12,
+    },
+    box: {
+      alignItems: "center",
+      borderColor: colors.border,
+      borderRadius: 16,
+      borderStyle: "dashed",
+      borderWidth: 1,
+      gap: 8,
+      justifyContent: "center",
+      minHeight: 76,
+      padding: 16,
+    },
+    message: {
+      color: colors.textSecondary,
+      fontSize: 14,
+      textAlign: "center",
+    },
+    retry: {
+      color: colors.accent,
+      fontSize: 14,
+      fontWeight: "700",
+    },
+    pressed: {
+      opacity: 0.6,
+    },
+  });
+}

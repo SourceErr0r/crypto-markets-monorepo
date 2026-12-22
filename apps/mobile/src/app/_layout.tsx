@@ -11,12 +11,12 @@ import {
   QueryClient,
   QueryClientProvider,
 } from "@tanstack/react-query";
-import { DarkTheme, Stack, ThemeProvider } from "expo-router";
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
-import { AppState, Platform } from "react-native";
+import { AppState, Platform, useColorScheme } from "react-native";
 
-import { theme } from "@/constants/theme";
+import { palettes } from "@/constants/theme";
 import { secureTokenStore } from "@/utils/token-store";
 
 // The app talks to our API proxy (apps/proxy), which holds the CoinGecko key.
@@ -49,22 +49,29 @@ const queryClient = new QueryClient({
   },
 });
 
-// React Navigation's own theme defaults to light. Its background shows behind
-// screens while they slide in and out, and iOS 26 header buttons follow it, so
-// both flashed white against the dark screens.
-const navigationTheme = {
-  ...DarkTheme,
-  colors: {
-    ...DarkTheme.colors,
-    background: theme.colors.background,
-    card: theme.colors.background,
-    text: theme.colors.text,
-    border: theme.colors.border,
-    primary: theme.colors.accent,
-  },
-};
+// React Navigation needs its own theme to match ours. Its background shows
+// behind screens while they slide in and out, and iOS 26 header buttons follow
+// it; with the wrong one, both flashed white against the dark screens.
+function navigationTheme(scheme: "light" | "dark") {
+  const base = scheme === "light" ? DefaultTheme : DarkTheme;
+  const colors = palettes[scheme];
+  return {
+    ...base,
+    colors: {
+      ...base.colors,
+      background: colors.background,
+      card: colors.background,
+      text: colors.text,
+      border: colors.border,
+      primary: colors.accent,
+    },
+  };
+}
 
 export default function RootLayout() {
+  const scheme = useColorScheme() === "light" ? "light" : "dark";
+  const colors = palettes[scheme];
+
   // React Native has no window focus events. Without this, TanStack Query never
   // sees the app come back to the foreground, so stale data (say, a watchlist
   // changed on another device) waits for the next mount or pull-to-refresh.
@@ -79,13 +86,13 @@ export default function RootLayout() {
     <ApiClientProvider client={apiClient}>
       <WatchlistClientProvider client={watchlistClient}>
         <QueryClientProvider client={queryClient}>
-          <ThemeProvider value={navigationTheme}>
-            <StatusBar style="light" />
+          <ThemeProvider value={navigationTheme(scheme)}>
+            <StatusBar style="auto" />
             <Stack
               screenOptions={{
-                contentStyle: { backgroundColor: theme.colors.background },
-                headerStyle: { backgroundColor: theme.colors.background },
-                headerTintColor: theme.colors.text,
+                contentStyle: { backgroundColor: colors.background },
+                headerStyle: { backgroundColor: colors.background },
+                headerTintColor: colors.text,
                 headerShadowVisible: false,
               }}
             >

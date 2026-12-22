@@ -1,13 +1,16 @@
 import { SymbolView } from "expo-symbols";
 import { Pressable, StyleSheet } from "react-native";
 
-import { theme } from "@/constants/theme";
+import { type ThemeColors, useThemeColors } from "@/constants/theme";
 
 type SearchButtonProps = {
   onPress: () => void;
 };
 
 export function SearchButton({ onPress }: SearchButtonProps) {
+  const colors = useThemeColors();
+  const styles = createStyles(colors);
+
   return (
     <Pressable
       accessibilityLabel="Search cryptocurrencies"
@@ -18,25 +21,27 @@ export function SearchButton({ onPress }: SearchButtonProps) {
       <SymbolView
         name={{ ios: "magnifyingglass", android: "search", web: "search" }}
         size={16}
-        tintColor={theme.colors.text}
+        tintColor={colors.text}
       />
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
-  button: {
-    alignItems: "center",
-    backgroundColor: theme.colors.surface,
-    borderColor: theme.colors.border,
-    borderRadius: 10,
-    borderWidth: 1,
-    justifyContent: "center",
-    // Match the currency button's height so the two align.
-    minHeight: 36,
-    minWidth: 40,
-  },
-  buttonPressed: {
-    backgroundColor: theme.colors.surfaceElevated,
-  },
-});
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    button: {
+      alignItems: "center",
+      backgroundColor: colors.surface,
+      borderColor: colors.border,
+      borderRadius: 10,
+      borderWidth: 1,
+      justifyContent: "center",
+      // Match the currency button's height so the two align.
+      minHeight: 36,
+      minWidth: 40,
+    },
+    buttonPressed: {
+      backgroundColor: colors.surfaceElevated,
+    },
+  });
+}

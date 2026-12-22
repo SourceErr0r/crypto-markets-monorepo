@@ -18,10 +18,11 @@ import { StateMessage } from "@/components/state-message";
 import { Toast } from "@/components/toast";
 import { UpdatedLabel } from "@/components/updated-label";
 import { currencyCodes } from "@/constants/currencies";
-import { theme } from "@/constants/theme";
+import { type ThemeColors, useThemeColors } from "@/constants/theme";
 import { formatWait, refreshErrorMessage } from "@/utils/error-copy";
 
 export default function AllMarketsScreen() {
+  const styles = createStyles(useThemeColors());
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ currency?: string }>();
   const currency =
@@ -125,6 +126,8 @@ function ListFooter({
   onRetry,
   updatedAt,
 }: ListFooterProps) {
+  const colors = useThemeColors();
+  const styles = createStyles(colors);
   const updated =
     updatedAt === null ? null : (
       <UpdatedLabel style={styles.footerText} updatedAt={updatedAt} />
@@ -135,7 +138,7 @@ function ListFooter({
       <View style={styles.footer}>
         <ActivityIndicator
           accessibilityLabel="Loading more coins"
-          color={theme.colors.accent}
+          color={colors.accent}
         />
       </View>
     );
@@ -175,41 +178,43 @@ function ListFooter({
   );
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
-  },
-  listContent: {
-    paddingHorizontal: 24,
-    paddingTop: 8,
-  },
-  emptyListContent: {
-    flexGrow: 1,
-  },
-  footer: {
-    alignItems: "center",
-    gap: 12,
-    paddingTop: 16,
-  },
-  footerText: {
-    color: theme.colors.textSecondary,
-    fontSize: 12,
-    textAlign: "center",
-  },
-  retry: {
-    borderColor: theme.colors.border,
-    borderRadius: 10,
-    borderWidth: 1,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-  },
-  retryPressed: {
-    backgroundColor: theme.colors.surfaceElevated,
-  },
-  retryText: {
-    color: theme.colors.text,
-    fontSize: 14,
-    fontWeight: "700",
-  },
-});
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    screen: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    listContent: {
+      paddingHorizontal: 24,
+      paddingTop: 8,
+    },
+    emptyListContent: {
+      flexGrow: 1,
+    },
+    footer: {
+      alignItems: "center",
+      gap: 12,
+      paddingTop: 16,
+    },
+    footerText: {
+      color: colors.textSecondary,
+      fontSize: 12,
+      textAlign: "center",
+    },
+    retry: {
+      borderColor: colors.border,
+      borderRadius: 10,
+      borderWidth: 1,
+      paddingHorizontal: 16,
+      paddingVertical: 10,
+    },
+    retryPressed: {
+      backgroundColor: colors.surfaceElevated,
+    },
+    retryText: {
+      color: colors.text,
+      fontSize: 14,
+      fontWeight: "700",
+    },
+  });
+}

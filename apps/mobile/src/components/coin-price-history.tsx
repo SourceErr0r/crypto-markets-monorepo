@@ -22,7 +22,7 @@ import {
 import type { CurrencyCode } from "@/constants/currencies";
 import { currencies } from "@/constants/currencies";
 import { LOCALE } from "@/constants/locale";
-import { theme } from "@/constants/theme";
+import { type ThemeColors, useThemeColors } from "@/constants/theme";
 import {
   priceChartData,
   timeLabel,
@@ -37,6 +37,8 @@ export default function CoinPriceHistory({
   id,
   currency,
 }: CoinPriceHistoryProps) {
+  const colors = useThemeColors();
+  const styles = createStyles(colors);
   const [days, setDays] = useState<HistoryDays>(7);
   const { history, error, isLoading, isEmpty, retry } = usePriceHistory(
     id,
@@ -59,7 +61,14 @@ export default function CoinPriceHistory({
             onPress={() => setDays(range)}
             style={[styles.tab, days === range && styles.selected]}
           >
-            <Text style={styles.tabLabel}>{range}D</Text>
+            <Text
+              style={[
+                styles.tabLabel,
+                days === range && styles.selectedLabel,
+              ]}
+            >
+              {range}D
+            </Text>
           </Pressable>
         ))}
       </View>
@@ -85,7 +94,7 @@ export default function CoinPriceHistory({
       </View>
       {history && isLoading && (
         <View style={styles.updateStatus} accessibilityLiveRegion="polite">
-          <ActivityIndicator color={theme.colors.accent} />
+          <ActivityIndicator color={colors.accent} />
           <MutedText style={styles.statusText}>
             {`Loading ${days}D… Showing ${history.days}D.`}
           </MutedText>
@@ -106,6 +115,8 @@ function HistoryChart({
   points: PriceHistoryPoint[];
   labelScale: number;
 }) {
+  const colors = useThemeColors();
+  const styles = createStyles(colors);
   const [width, setWidth] = useState(0);
   const chart = useMemo(
     () => priceChartData(points, currency),
@@ -146,16 +157,16 @@ function HistoryChart({
             xAxisLabelsHeight={0}
             xAxisThickness={0}
             yAxisThickness={0}
-            rulesColor={theme.colors.border}
-            color={theme.colors.accent}
+            rulesColor={colors.border}
+            color={colors.accent}
             thickness={2}
             hideDataPoints
             disableScroll
             pointerConfig={{
               activatePointersOnLongPress: true,
               autoAdjustPointerLabelPosition: true,
-              pointerColor: theme.colors.accent,
-              pointerStripColor: theme.colors.textSecondary,
+              pointerColor: colors.accent,
+              pointerStripColor: colors.textSecondary,
               pointerLabelWidth: Math.min(180, width),
               pointerLabelHeight: 64 * labelScale,
               pointerLabelComponent: (items: ChartPricePoint[]) => {
@@ -189,42 +200,45 @@ function HistoryChart({
   );
 }
 
-const styles = StyleSheet.create({
-  tabs: { flexDirection: "row", gap: 8 },
-  tab: {
-    flex: 1,
-    minHeight: 44,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: theme.colors.surfaceElevated,
-    borderRadius: 10,
-  },
-  tabLabel: { color: theme.colors.text, fontWeight: "600", fontSize: 14 },
-  selected: { backgroundColor: theme.colors.accent },
-  chartContainer: { justifyContent: "center" },
-  axisLabel: { color: theme.colors.textSecondary, fontSize: 11 },
-  hiddenAxisLabel: { display: "none" },
-  timeLabels: { flexDirection: "row", justifyContent: "space-between", gap: 8 },
-  hint: {
-    color: theme.colors.textSecondary,
-    fontSize: 11,
-    textAlign: "center",
-    marginTop: 8,
-  },
-  tooltip: {
-    backgroundColor: theme.colors.surfaceElevated,
-    borderRadius: 8,
-    padding: 8,
-    gap: 4,
-  },
-  tooltipPrice: { color: theme.colors.text, fontWeight: "600", fontSize: 14 },
-  updateStatus: {
-    minHeight: 56,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    padding: 8,
-    backgroundColor: theme.colors.surface,
-  },
-  statusText: { flex: 1 },
-});
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    tabs: { flexDirection: "row", gap: 8 },
+    tab: {
+      flex: 1,
+      minHeight: 44,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.surfaceElevated,
+      borderRadius: 10,
+    },
+    tabLabel: { color: colors.text, fontWeight: "600", fontSize: 14 },
+    selected: { backgroundColor: colors.accent },
+    selectedLabel: { color: colors.onAccent },
+    chartContainer: { justifyContent: "center" },
+    axisLabel: { color: colors.textSecondary, fontSize: 11 },
+    hiddenAxisLabel: { display: "none" },
+    timeLabels: { flexDirection: "row", justifyContent: "space-between", gap: 8 },
+    hint: {
+      color: colors.textSecondary,
+      fontSize: 11,
+      textAlign: "center",
+      marginTop: 8,
+    },
+    tooltip: {
+      backgroundColor: colors.surfaceElevated,
+      borderRadius: 8,
+      padding: 8,
+      gap: 4,
+    },
+    tooltipPrice: { color: colors.text, fontWeight: "600", fontSize: 14 },
+    updateStatus: {
+      minHeight: 56,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      padding: 8,
+      backgroundColor: colors.surface,
+    },
+    statusText: { flex: 1 },
+  });
+}

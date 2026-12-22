@@ -2,7 +2,7 @@ import { SymbolView } from "expo-symbols";
 import { Platform, Pressable, StyleSheet } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
-import { theme } from "@/constants/theme";
+import { useThemeColors } from "@/constants/theme";
 
 type WatchlistButtonProps = {
   coinName: string;
@@ -50,7 +50,8 @@ const STAR_SIZE = 22;
 // expo-symbols draws Material Symbols from a font that only has outline
 // icons, so draw the star ourselves: the same shape, filled or outlined.
 function StarIcon({ filled }: { filled: boolean }) {
-  const color = filled ? theme.colors.accent : theme.colors.text;
+  const colors = useThemeColors();
+  const color = filled ? colors.accent : colors.text;
 
   if (Platform.OS === "ios") {
     return (

@@ -23,7 +23,7 @@ import {
 } from "@/constants/currencies";
 import { Toast } from "@/components/toast";
 import { WatchlistButton } from "@/components/watchlist-button";
-import { theme } from "@/constants/theme";
+import { type ThemeColors, useThemeColors } from "@/constants/theme";
 import { formatDate } from "@/utils/coin-details";
 import {
   refreshErrorMessage,
@@ -31,6 +31,7 @@ import {
 } from "@/utils/error-copy";
 
 export default function CryptocurrencyDetailsScreen() {
+  const styles = createStyles(useThemeColors());
   const params = useLocalSearchParams<{
     id: string;
     name?: string;
@@ -61,6 +62,7 @@ function CoinDetails({
   name?: string;
   currency: CurrencyCode;
 }) {
+  const styles = createStyles(useThemeColors());
   const { data: coin, error, errorUpdatedAt, retry, updatedAt } =
     useCryptocurrencyDetails(id, currency);
   const watchlist = useToggleWatchlist(id);
@@ -126,14 +128,16 @@ function CoinDetails({
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: theme.colors.background },
-  content: { padding: 24, gap: 20 },
-  footer: {
-    color: theme.colors.textSecondary,
-    textAlign: "center",
-    fontSize: 12,
-    lineHeight: 20,
-    paddingBottom: 8,
-  },
-});
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    screen: { flex: 1, backgroundColor: colors.background },
+    content: { padding: 24, gap: 20 },
+    footer: {
+      color: colors.textSecondary,
+      textAlign: "center",
+      fontSize: 12,
+      lineHeight: 20,
+      paddingBottom: 8,
+    },
+  });
+}
