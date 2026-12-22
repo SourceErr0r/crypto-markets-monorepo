@@ -1,6 +1,6 @@
 # Watchlist API
 
-The contract for the app's own backend: a watchlist of favourite coins and a few saved preferences, shared by the mobile and web apps. Status: **built** (`apps/api`); runs locally, deployed with the release pipeline. The reasoning behind it is in [DECISIONS.md](DECISIONS.md#watchlist-api).
+The contract for the app's own backend: a watchlist of favourite coins and a few saved preferences, shared by the mobile and web apps. Status: **built** (`apps/api`); runs locally and is deployed from CI. The reasoning behind it is in [DECISIONS.md](DECISIONS.md#watchlist-api).
 
 It runs as its own Cloudflare Worker (`apps/api`) with a D1 database. Market data still comes from the API proxy: this API stores coin ids, and the apps fetch prices for them with `/coins/markets?ids=…`.
 
