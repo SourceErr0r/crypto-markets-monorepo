@@ -6,6 +6,8 @@ An Expo and React Native app that displays cryptocurrency market data from CoinG
 
 This project started as a small technical assessment, which I've since chosen to expand into a fuller product covering the API layer, security, CI/CD, and mobile plus web. The original submission is tagged `take-home-submission`.
 
+**Live:** the web app is at https://crypto-markets-web.sourceerror.workers.dev, and Android APKs are on the [Releases](https://github.com/SourceErr0r/crypto-markets-monorepo/releases) page.
+
 Design decisions and an audit of the API layer, with the plan for what comes next, are in [docs/](docs/).
 
 ## Prerequisites
@@ -100,6 +102,15 @@ pnpm typecheck    # Type-check every workspace package
 All commands run from the repository root. CI runs `pnpm lint`, `pnpm typecheck` and `pnpm test` on every pull request and push to `main`, then builds the web app (see `.github/workflows/ci.yml`). To add a dependency to the app, run `npx expo install <package>` inside `apps/mobile`.
 
 Tests cover the API layer, hooks and formatting utilities, plus screen tests for the web app and tests for a few mobile components. The proxy and watchlist API are tested with Vitest inside the Workers runtime, the watchlist API against a local D1 database. The shared API package runs on Vitest with [MSW](https://mswjs.io) standing in for the proxy; the web app's screen tests use Vitest, React Testing Library and the same MSW handlers; the mobile app uses Jest (`jest-expo`).
+
+## Deployment
+
+The proxy, watchlist API and web app run on Cloudflare Workers (free tier), deployed by GitHub Actions. Why it works this way is in [docs/DECISIONS.md](docs/DECISIONS.md#deployment-and-releases).
+
+- **Production:** when CI passes on `main`, `.github/workflows/deploy.yml` applies the watchlist API's D1 migrations, deploys the watchlist API and the proxy, then the web app. It can also be run by hand from the Actions tab.
+- **Previews:** each pull request that changes `apps/web` or `packages/api` gets a web preview at `https://pr-<number>-crypto-markets-web.sourceerror.workers.dev` (`.github/workflows/preview.yml`), linked as "View deployment" on the pull request. Previews use the production proxy and watchlist API.
+
+The workflows need `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets in two GitHub environments: `production` (limited to `main`; token with Workers Scripts, KV and D1 edit) and `preview` (token with Workers Scripts edit only). The D1 database and KV namespace ids are committed in each Worker's `wrangler.jsonc`, and the deployed URLs in `apps/web/.env.production` and `apps/mobile/.env.production`. The proxy's CoinGecko key is a Worker secret, set once with `pnpm --filter proxy exec wrangler secret put COINGECKO_API_KEY`.
 
 ## Releasing the Android app
 
