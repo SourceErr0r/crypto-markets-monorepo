@@ -7,7 +7,7 @@ import {
   currencyCodes,
   type CurrencyCode,
 } from '@/constants/currencies';
-import { theme } from '@/constants/theme';
+import { type ThemeColors, useThemeColors } from '@/constants/theme';
 
 type CurrencyMenuProps = {
   currency: CurrencyCode;
@@ -15,6 +15,8 @@ type CurrencyMenuProps = {
 };
 
 export function CurrencyMenu({ currency, onSelect }: CurrencyMenuProps) {
+  const colors = useThemeColors();
+  const styles = createStyles(colors);
   const [isOpen, setIsOpen] = useState(false);
 
   const selectCurrency = (nextCurrency: CurrencyCode) => {
@@ -38,7 +40,7 @@ export function CurrencyMenu({ currency, onSelect }: CurrencyMenuProps) {
             web: isOpen ? 'keyboard_arrow_up' : 'keyboard_arrow_down',
           }}
           size={16}
-          tintColor={theme.colors.textSecondary}
+          tintColor={colors.textSecondary}
         />
       </Pressable>
 
@@ -74,81 +76,83 @@ export function CurrencyMenu({ currency, onSelect }: CurrencyMenuProps) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    position: 'relative',
-    zIndex: 1,
-  },
-  trigger: {
-    alignItems: 'center',
-    backgroundColor: theme.colors.surface,
-    borderColor: theme.colors.border,
-    borderRadius: 10,
-    borderWidth: 1,
-    flexDirection: 'row',
-    gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-  },
-  triggerPressed: {
-    backgroundColor: theme.colors.surfaceElevated,
-  },
-  triggerText: {
-    color: theme.colors.text,
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  menu: {
-    backgroundColor: theme.colors.surfaceElevated,
-    borderColor: theme.colors.border,
-    borderRadius: 12,
-    borderWidth: 1,
-    elevation: 8,
-    minWidth: 184,
-    padding: 6,
-    position: 'absolute',
-    right: 0,
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.25,
-    shadowRadius: 16,
-    top: 44,
-  },
-  menuLabel: {
-    color: theme.colors.textSecondary,
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-  },
-  option: {
-    alignItems: 'center',
-    borderRadius: 8,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingHorizontal: 10,
-    paddingVertical: 9,
-  },
-  selectedOption: {
-    backgroundColor: theme.colors.surface,
-  },
-  optionPressed: {
-    backgroundColor: theme.colors.border,
-  },
-  optionCode: {
-    color: theme.colors.text,
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  optionLabel: {
-    color: theme.colors.textSecondary,
-    fontSize: 12,
-    marginTop: 2,
-  },
-  checkmark: {
-    color: theme.colors.accent,
-    fontSize: 16,
-    fontWeight: '700',
-  },
-});
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    container: {
+      position: 'relative',
+      zIndex: 1,
+    },
+    trigger: {
+      alignItems: 'center',
+      backgroundColor: colors.surface,
+      borderColor: colors.border,
+      borderRadius: 10,
+      borderWidth: 1,
+      flexDirection: 'row',
+      gap: 6,
+      paddingHorizontal: 10,
+      paddingVertical: 8,
+    },
+    triggerPressed: {
+      backgroundColor: colors.surfaceElevated,
+    },
+    triggerText: {
+      color: colors.text,
+      fontSize: 12,
+      fontWeight: '700',
+    },
+    menu: {
+      backgroundColor: colors.surfaceElevated,
+      borderColor: colors.border,
+      borderRadius: 12,
+      borderWidth: 1,
+      elevation: 8,
+      minWidth: 184,
+      padding: 6,
+      position: 'absolute',
+      right: 0,
+      shadowColor: '#000000',
+      shadowOffset: { width: 0, height: 8 },
+      shadowOpacity: 0.25,
+      shadowRadius: 16,
+      top: 44,
+    },
+    menuLabel: {
+      color: colors.textSecondary,
+      fontSize: 10,
+      fontWeight: '700',
+      letterSpacing: 1,
+      paddingHorizontal: 10,
+      paddingVertical: 8,
+    },
+    option: {
+      alignItems: 'center',
+      borderRadius: 8,
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      paddingHorizontal: 10,
+      paddingVertical: 9,
+    },
+    selectedOption: {
+      backgroundColor: colors.surface,
+    },
+    optionPressed: {
+      backgroundColor: colors.border,
+    },
+    optionCode: {
+      color: colors.text,
+      fontSize: 14,
+      fontWeight: '700',
+    },
+    optionLabel: {
+      color: colors.textSecondary,
+      fontSize: 12,
+      marginTop: 2,
+    },
+    checkmark: {
+      color: colors.accent,
+      fontSize: 16,
+      fontWeight: '700',
+    },
+  });
+}

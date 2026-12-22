@@ -1,7 +1,7 @@
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import type { CryptocurrencySearchResult } from "@crypto-markets/api";
 
-import { theme } from "@/constants/theme";
+import { type ThemeColors, useThemeColors } from "@/constants/theme";
 
 type SearchResultRowProps = {
   item: CryptocurrencySearchResult;
@@ -9,6 +9,7 @@ type SearchResultRowProps = {
 };
 
 export function SearchResultRow({ item, onPress }: SearchResultRowProps) {
+  const styles = createStyles(useThemeColors());
   return (
     <Pressable
       accessibilityLabel={`View ${item.name} details`}
@@ -35,41 +36,43 @@ export function SearchResultRow({ item, onPress }: SearchResultRowProps) {
   );
 }
 
-const styles = StyleSheet.create({
-  row: {
-    alignItems: "center",
-    borderRadius: 12,
-    flexDirection: "row",
-    minHeight: 60,
-    paddingHorizontal: 12,
-  },
-  rowPressed: {
-    backgroundColor: theme.colors.surface,
-  },
-  thumb: {
-    borderRadius: 14,
-    height: 28,
-    width: 28,
-  },
-  details: {
-    flex: 1,
-    marginLeft: 12,
-  },
-  name: {
-    color: theme.colors.text,
-    fontSize: 16,
-    fontWeight: "600",
-  },
-  symbol: {
-    color: theme.colors.textSecondary,
-    fontSize: 12,
-    fontWeight: "600",
-    marginTop: 2,
-  },
-  rank: {
-    color: theme.colors.textSecondary,
-    fontSize: 12,
-    fontWeight: "600",
-    marginLeft: 12,
-  },
-});
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    row: {
+      alignItems: "center",
+      borderRadius: 12,
+      flexDirection: "row",
+      minHeight: 60,
+      paddingHorizontal: 12,
+    },
+    rowPressed: {
+      backgroundColor: colors.surface,
+    },
+    thumb: {
+      borderRadius: 14,
+      height: 28,
+      width: 28,
+    },
+    details: {
+      flex: 1,
+      marginLeft: 12,
+    },
+    name: {
+      color: colors.text,
+      fontSize: 16,
+      fontWeight: "600",
+    },
+    symbol: {
+      color: colors.textSecondary,
+      fontSize: 12,
+      fontWeight: "600",
+      marginTop: 2,
+    },
+    rank: {
+      color: colors.textSecondary,
+      fontSize: 12,
+      fontWeight: "600",
+      marginLeft: 12,
+    },
+  });
+}

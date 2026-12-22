@@ -1,6 +1,13 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  FlatList,
+  Pressable,
+  StyleSheet,
+  Text,
+  useColorScheme,
+  View,
+} from "react-native";
 import {
   SafeAreaView,
   useSafeAreaInsets,
@@ -17,17 +24,25 @@ import { CryptocurrencyRow } from "@/components/cryptocurrency-row";
 import { CurrencyMenu } from "@/components/currency-menu";
 import { SearchButton } from "@/components/search-button";
 import { StateMessage } from "@/components/state-message";
+import { ThemeButton } from "@/components/theme-button";
 import { Toast } from "@/components/toast";
 import { UpdatedLabel } from "@/components/updated-label";
 import { WatchlistSection } from "@/components/watchlist-section";
 import type { CurrencyCode } from "@/constants/currencies";
-import { theme } from "@/constants/theme";
+import { type ThemeColors, useThemeColors } from "@/constants/theme";
 import {
   preferencesErrorMessage,
   refreshErrorMessage,
 } from "@/utils/error-copy";
+import { applyColorScheme, saveColorScheme } from "@/utils/theme-store";
 
 export default function DashboardScreen() {
+  const styles = createStyles(useThemeColors());
+  const scheme = useColorScheme() === "light" ? "light" : "dark";
+  // When saving the theme choice last failed, as the toast's key.
+  const [themeSaveFailedAt, setThemeSaveFailedAt] = useState<number | null>(
+    null,
+  );
   const insets = useSafeAreaInsets();
   const { preferences } = usePreferences();
   const savePreferences = useUpdatePreferences();
@@ -76,6 +91,15 @@ export default function DashboardScreen() {
     savePreferences.update({ currency: nextCurrency });
   };
 
+  // The new theme applies at once. Saving only matters for the next launch, so
+  // a failed save is a warning, not a reason to switch back.
+  const handleThemeToggle = () => {
+    const nextScheme = scheme === "dark" ? "light" : "dark";
+    applyColorScheme(nextScheme);
+    setThemeSaveFailedAt(null);
+    saveColorScheme(nextScheme).catch(() => setThemeSaveFailedAt(Date.now()));
+  };
+
   const handleRefresh = () => {
     refresh();
     watchlist.refresh();
@@ -114,6 +138,7 @@ export default function DashboardScreen() {
         <View style={styles.headerTopRow}>
           <Text style={styles.eyebrow}>CRYPTOCURRENCY</Text>
           <View style={styles.headerActions}>
+            <ThemeButton onPress={handleThemeToggle} scheme={scheme} />
             <SearchButton onPress={handleSearchPress} />
             <CurrencyMenu
               currency={currency}
@@ -189,82 +214,90 @@ export default function DashboardScreen() {
           message={preferencesErrorMessage(savePreferences.error)}
         />
       )}
+      {themeSaveFailedAt !== null && (
+        <Toast
+          key={`theme-${themeSaveFailedAt}`}
+          message="Couldn't save your theme. It will reset when the app restarts."
+        />
+      )}
     </SafeAreaView>
   );
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
-  },
-  listContent: {
-    paddingHorizontal: 24,
-  },
-  list: {
-    flex: 1,
-  },
-  emptyListContent: {
-    flexGrow: 1,
-  },
-  header: {
-    paddingTop: 32,
-    paddingBottom: 24,
-    paddingHorizontal: 24,
-    gap: 8,
-    zIndex: 1,
-  },
-  headerTopRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-  },
-  headerActions: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 8,
-  },
-  eyebrow: {
-    color: theme.colors.accent,
-    fontSize: 12,
-    fontWeight: "700",
-    letterSpacing: 1.4,
-  },
-  title: {
-    color: theme.colors.text,
-    fontSize: 32,
-    fontWeight: "700",
-    letterSpacing: -0.5,
-  },
-  subtitle: {
-    color: theme.colors.textSecondary,
-    fontSize: 16,
-    lineHeight: 24,
-  },
-  updatedAt: {
-    color: theme.colors.textSecondary,
-    fontSize: 12,
-    marginTop: 16,
-    textAlign: "center",
-  },
-  listLabelRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: 12,
-  },
-  listLabel: {
-    color: theme.colors.textSecondary,
-    fontSize: 12,
-    fontWeight: "700",
-    letterSpacing: 1.2,
-  },
-  seeAll: {
-    color: theme.colors.accent,
-    fontSize: 14,
-    fontWeight: "700",
-  },
-  seeAllPressed: {
-    opacity: 0.6,
-  },
-});
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    screen: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    listContent: {
+      paddingHorizontal: 24,
+    },
+    list: {
+      flex: 1,
+    },
+    emptyListContent: {
+      flexGrow: 1,
+    },
+    header: {
+      paddingTop: 32,
+      paddingBottom: 24,
+      paddingHorizontal: 24,
+      gap: 8,
+      zIndex: 1,
+    },
+    headerTopRow: {
+      alignItems: "center",
+      flexDirection: "row",
+      justifyContent: "space-between",
+    },
+    headerActions: {
+      alignItems: "center",
+      flexDirection: "row",
+      gap: 8,
+    },
+    eyebrow: {
+      color: colors.accent,
+      fontSize: 12,
+      fontWeight: "700",
+      letterSpacing: 1.4,
+    },
+    title: {
+      color: colors.text,
+      fontSize: 32,
+      fontWeight: "700",
+      letterSpacing: -0.5,
+    },
+    subtitle: {
+      color: colors.textSecondary,
+      fontSize: 16,
+      lineHeight: 24,
+    },
+    updatedAt: {
+      color: colors.textSecondary,
+      fontSize: 12,
+      marginTop: 16,
+      textAlign: "center",
+    },
+    listLabelRow: {
+      alignItems: "center",
+      flexDirection: "row",
+      justifyContent: "space-between",
+      marginBottom: 12,
+    },
+    listLabel: {
+      color: colors.textSecondary,
+      fontSize: 12,
+      fontWeight: "700",
+      letterSpacing: 1.2,
+    },
+    seeAll: {
+      color: colors.accent,
+      fontSize: 14,
+      fontWeight: "700",
+    },
+    seeAllPressed: {
+      opacity: 0.6,
+    },
+  });
+}

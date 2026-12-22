@@ -9,7 +9,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { theme } from "@/constants/theme";
+import { type ThemeColors, useThemeColors } from "@/constants/theme";
 
 const FADE_MS = 200;
 export const TOAST_VISIBLE_MS = 4000;
@@ -20,6 +20,7 @@ export const TOAST_VISIBLE_MS = 4000;
 // It never takes taps, so the content underneath stays usable.
 export function Toast({ message }: { message: string }) {
   const insets = useSafeAreaInsets();
+  const styles = createStyles(useThemeColors());
   // Created once and kept for the toast's lifetime.
   const [opacity] = useState(() => new Animated.Value(0));
   const [isHidden, setIsHidden] = useState(false);
@@ -64,27 +65,29 @@ export function Toast({ message }: { message: string }) {
   );
 }
 
-const styles = StyleSheet.create({
-  // Full width so the pill can centre itself and wrap long text.
-  container: {
-    alignItems: "center",
-    left: 0,
-    paddingHorizontal: 24,
-    position: "absolute",
-    right: 0,
-  },
-  pill: {
-    backgroundColor: theme.colors.surfaceElevated,
-    borderColor: theme.colors.border,
-    borderRadius: 20,
-    borderWidth: StyleSheet.hairlineWidth,
-    maxWidth: 480,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-  },
-  text: {
-    color: theme.colors.text,
-    fontSize: 14,
-    textAlign: "center",
-  },
-});
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    // Full width so the pill can centre itself and wrap long text.
+    container: {
+      alignItems: "center",
+      left: 0,
+      paddingHorizontal: 24,
+      position: "absolute",
+      right: 0,
+    },
+    pill: {
+      backgroundColor: colors.surfaceElevated,
+      borderColor: colors.border,
+      borderRadius: 20,
+      borderWidth: StyleSheet.hairlineWidth,
+      maxWidth: 480,
+      paddingHorizontal: 16,
+      paddingVertical: 10,
+    },
+    text: {
+      color: colors.text,
+      fontSize: 14,
+      textAlign: "center",
+    },
+  });
+}

@@ -6,7 +6,7 @@ import {
   View,
 } from "react-native";
 
-import { theme } from "@/constants/theme";
+import { type ThemeColors, useThemeColors } from "@/constants/theme";
 
 type StateMessageProps = {
   title?: string;
@@ -24,9 +24,11 @@ export function StateMessage({
   loading,
   onRetry,
 }: StateMessageProps) {
+  const colors = useThemeColors();
+  const styles = createStyles(colors);
   return (
     <View style={styles.container}>
-      {loading && <ActivityIndicator color={theme.colors.accent} size="large" />}
+      {loading && <ActivityIndicator color={colors.accent} size="large" />}
       {title && <Text style={styles.title}>{title}</Text>}
       {message && <Text style={styles.message}>{message}</Text>}
       {onRetry && (
@@ -42,41 +44,43 @@ export function StateMessage({
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    alignItems: "center",
-    flex: 1,
-    gap: 8,
-    justifyContent: "center",
-    paddingBottom: 40,
-    paddingHorizontal: 24,
-  },
-  title: {
-    color: theme.colors.text,
-    fontSize: 18,
-    fontWeight: "700",
-    marginTop: 8,
-    textAlign: "center",
-  },
-  message: {
-    color: theme.colors.textSecondary,
-    fontSize: 14,
-    lineHeight: 20,
-    textAlign: "center",
-  },
-  button: {
-    backgroundColor: theme.colors.accent,
-    borderRadius: 10,
-    marginTop: 12,
-    paddingHorizontal: 18,
-    paddingVertical: 12,
-  },
-  pressed: {
-    backgroundColor: theme.colors.accentPressed,
-  },
-  buttonText: {
-    color: theme.colors.text,
-    fontSize: 14,
-    fontWeight: "700",
-  },
-});
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    container: {
+      alignItems: "center",
+      flex: 1,
+      gap: 8,
+      justifyContent: "center",
+      paddingBottom: 40,
+      paddingHorizontal: 24,
+    },
+    title: {
+      color: colors.text,
+      fontSize: 18,
+      fontWeight: "700",
+      marginTop: 8,
+      textAlign: "center",
+    },
+    message: {
+      color: colors.textSecondary,
+      fontSize: 14,
+      lineHeight: 20,
+      textAlign: "center",
+    },
+    button: {
+      backgroundColor: colors.accent,
+      borderRadius: 10,
+      marginTop: 12,
+      paddingHorizontal: 18,
+      paddingVertical: 12,
+    },
+    pressed: {
+      backgroundColor: colors.accentPressed,
+    },
+    buttonText: {
+      color: colors.onAccent,
+      fontSize: 14,
+      fontWeight: "700",
+    },
+  });
+}

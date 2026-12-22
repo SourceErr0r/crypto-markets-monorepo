@@ -2,7 +2,7 @@ import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import type { Cryptocurrency } from "@crypto-markets/api";
 
 import type { CurrencyCode } from "@/constants/currencies";
-import { theme } from "@/constants/theme";
+import { type ThemeColors, useThemeColors } from "@/constants/theme";
 import { formatMarketCap, formatPrice } from "@/utils/formatters";
 
 type CryptocurrencyRowProps = {
@@ -20,6 +20,7 @@ export function CryptocurrencyRow({
   onRowPress,
   rank,
 }: CryptocurrencyRowProps) {
+  const styles = createStyles(useThemeColors());
   return (
     <TouchableOpacity
       accessibilityRole="button"
@@ -56,58 +57,60 @@ export function CryptocurrencyRow({
   );
 }
 
-const styles = StyleSheet.create({
-  row: {
-    alignItems: "center",
-    backgroundColor: theme.colors.surface,
-    borderColor: theme.colors.border,
-    borderRadius: 16,
-    borderWidth: 1,
-    flexDirection: "row",
-    marginBottom: 12,
-    minHeight: 76,
-    paddingHorizontal: 12,
-  },
-  rank: {
-    color: theme.colors.textSecondary,
-    fontSize: 14,
-    fontWeight: "600",
-    textAlign: "center",
-    width: 28,
-  },
-  coinImage: {
-    height: 40,
-    marginLeft: 8,
-    width: 40,
-  },
-  coinDetails: {
-    flex: 1,
-    marginLeft: 12,
-  },
-  coinName: {
-    color: theme.colors.text,
-    fontSize: 16,
-    fontWeight: "600",
-  },
-  symbol: {
-    color: theme.colors.textSecondary,
-    fontSize: 12,
-    fontWeight: "600",
-    marginTop: 3,
-  },
-  priceDetails: {
-    alignItems: "flex-end",
-    marginLeft: 12,
-  },
-  price: {
-    color: theme.colors.text,
-    fontSize: 16,
-    fontWeight: "700",
-  },
-  marketCap: {
-    color: theme.colors.textSecondary,
-    fontSize: 11,
-    marginTop: 4,
-    maxWidth: 120,
-  },
-});
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    row: {
+      alignItems: "center",
+      backgroundColor: colors.surface,
+      borderColor: colors.border,
+      borderRadius: 16,
+      borderWidth: 1,
+      flexDirection: "row",
+      marginBottom: 12,
+      minHeight: 76,
+      paddingHorizontal: 12,
+    },
+    rank: {
+      color: colors.textSecondary,
+      fontSize: 14,
+      fontWeight: "600",
+      textAlign: "center",
+      width: 28,
+    },
+    coinImage: {
+      height: 40,
+      marginLeft: 8,
+      width: 40,
+    },
+    coinDetails: {
+      flex: 1,
+      marginLeft: 12,
+    },
+    coinName: {
+      color: colors.text,
+      fontSize: 16,
+      fontWeight: "600",
+    },
+    symbol: {
+      color: colors.textSecondary,
+      fontSize: 12,
+      fontWeight: "600",
+      marginTop: 3,
+    },
+    priceDetails: {
+      alignItems: "flex-end",
+      marginLeft: 12,
+    },
+    price: {
+      color: colors.text,
+      fontSize: 16,
+      fontWeight: "700",
+    },
+    marketCap: {
+      color: colors.textSecondary,
+      fontSize: 11,
+      marginTop: 4,
+      maxWidth: 120,
+    },
+  });
+}

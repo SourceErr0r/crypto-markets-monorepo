@@ -9,10 +9,11 @@ import {
   MutedText,
   Row,
 } from "@/components/coin-details-ui";
-import { theme } from "@/constants/theme";
+import { type ThemeColors, useThemeColors } from "@/constants/theme";
 import { descriptionText, webUrl } from "@/utils/coin-details";
 
 export function CoinAbout({ coin }: { coin: CryptocurrencyDetails }) {
+  const styles = createStyles(useThemeColors());
   const [expanded, setExpanded] = useState(false);
   const [linkError, setLinkError] = useState<string | null>(null);
   const description = descriptionText(coin.description.en);
@@ -73,12 +74,14 @@ export function CoinAbout({ coin }: { coin: CryptocurrencyDetails }) {
   );
 }
 
-const styles = StyleSheet.create({
-  description: {
-    color: theme.colors.textSecondary,
-    fontSize: 15,
-    lineHeight: 24,
-  },
-  expand: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
-  link: { color: theme.colors.accent, fontSize: 15, fontWeight: "600" },
-});
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    description: {
+      color: colors.textSecondary,
+      fontSize: 15,
+      lineHeight: 24,
+    },
+    expand: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
+    link: { color: colors.accent, fontSize: 15, fontWeight: "600" },
+  });
+}

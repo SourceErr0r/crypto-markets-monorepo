@@ -18,9 +18,11 @@ import {
 import { SearchResultRow } from "@/components/search-result-row";
 import { StateMessage } from "@/components/state-message";
 import { currencyCodes } from "@/constants/currencies";
-import { theme } from "@/constants/theme";
+import { type ThemeColors, useThemeColors } from "@/constants/theme";
 
 export default function SearchScreen() {
+  const colors = useThemeColors();
+  const styles = createStyles(colors);
   const params = useLocalSearchParams<{ currency?: string }>();
   const currency =
     currencyCodes.find((code) => code === params.currency) ?? currencyCodes[0];
@@ -57,7 +59,7 @@ export default function SearchScreen() {
           <SymbolView
             name={{ ios: "magnifyingglass", android: "search", web: "search" }}
             size={16}
-            tintColor={theme.colors.textSecondary}
+            tintColor={colors.textSecondary}
           />
           <TextInput
             accessibilityLabel="Search cryptocurrencies"
@@ -67,7 +69,7 @@ export default function SearchScreen() {
             clearButtonMode="while-editing"
             onChangeText={setQuery}
             placeholder="Name or symbol"
-            placeholderTextColor={theme.colors.textSecondary}
+            placeholderTextColor={colors.textSecondary}
             returnKeyType="search"
             style={styles.input}
             value={query}
@@ -99,44 +101,46 @@ export default function SearchScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    backgroundColor: theme.colors.background,
-    flex: 1,
-  },
-  searchBar: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 16,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  inputWrapper: {
-    alignItems: "center",
-    backgroundColor: theme.colors.surface,
-    borderColor: theme.colors.border,
-    borderRadius: 12,
-    borderWidth: 1,
-    flex: 1,
-    flexDirection: "row",
-    gap: 8,
-    paddingHorizontal: 12,
-  },
-  input: {
-    color: theme.colors.text,
-    flex: 1,
-    fontSize: 16,
-    minHeight: 44,
-  },
-  cancel: {
-    color: theme.colors.accent,
-    fontSize: 16,
-    fontWeight: "600",
-  },
-  listContent: {
-    paddingHorizontal: 12,
-  },
-  emptyListContent: {
-    flexGrow: 1,
-  },
-});
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    screen: {
+      backgroundColor: colors.background,
+      flex: 1,
+    },
+    searchBar: {
+      alignItems: "center",
+      flexDirection: "row",
+      gap: 16,
+      paddingHorizontal: 16,
+      paddingVertical: 12,
+    },
+    inputWrapper: {
+      alignItems: "center",
+      backgroundColor: colors.surface,
+      borderColor: colors.border,
+      borderRadius: 12,
+      borderWidth: 1,
+      flex: 1,
+      flexDirection: "row",
+      gap: 8,
+      paddingHorizontal: 12,
+    },
+    input: {
+      color: colors.text,
+      flex: 1,
+      fontSize: 16,
+      minHeight: 44,
+    },
+    cancel: {
+      color: colors.accent,
+      fontSize: 16,
+      fontWeight: "600",
+    },
+    listContent: {
+      paddingHorizontal: 12,
+    },
+    emptyListContent: {
+      flexGrow: 1,
+    },
+  });
+}

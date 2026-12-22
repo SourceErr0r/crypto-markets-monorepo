@@ -3,12 +3,13 @@ import type { CryptocurrencyDetails } from "@crypto-markets/api";
 
 import { ChangeBadge, MutedText, Row } from "@/components/coin-details-ui";
 import { currencies, type CurrencyCode } from "@/constants/currencies";
-import { theme } from "@/constants/theme";
+import { type ThemeColors, useThemeColors } from "@/constants/theme";
 import { formatPrice } from "@/utils/formatters";
 
 type CoinHeroProps = { coin: CryptocurrencyDetails; currency: CurrencyCode };
 
 export function CoinHero({ coin, currency }: CoinHeroProps) {
+  const styles = createStyles(useThemeColors());
   const market = coin.market_data;
   const image = coin.image.large || coin.image.small;
 
@@ -56,21 +57,23 @@ export function CoinHero({ coin, currency }: CoinHeroProps) {
   );
 }
 
-const styles = StyleSheet.create({
-  hero: { gap: 12, paddingBottom: 4 },
-  identity: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    marginBottom: 12,
-  },
-  identityText: { flex: 1, gap: 4 },
-  logo: { height: 48, width: 48 },
-  name: { color: theme.colors.text, fontSize: 26, fontWeight: "700" },
-  price: {
-    color: theme.colors.text,
-    fontSize: 38,
-    fontWeight: "700",
-    letterSpacing: -1,
-  },
-});
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    hero: { gap: 12, paddingBottom: 4 },
+    identity: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      marginBottom: 12,
+    },
+    identityText: { flex: 1, gap: 4 },
+    logo: { height: 48, width: 48 },
+    name: { color: colors.text, fontSize: 26, fontWeight: "700" },
+    price: {
+      color: colors.text,
+      fontSize: 38,
+      fontWeight: "700",
+      letterSpacing: -1,
+    },
+  });
+}
