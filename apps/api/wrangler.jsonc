@@ -8,16 +8,35 @@
   "compatibility_date": "2026-11-01",
   "observability": { "enabled": true },
 
+  // Served at crypto-markets-api.<subdomain>.workers.dev. No per-version
+  // preview URLs: they'd write to the same production database.
+  "workers_dev": true,
+  "preview_urls": false,
+
+  // Web pages allowed to call this Worker from a browser (see src/cors.ts).
+  // "*" stands for one hostname label: PR previews (pr-<n>-...) and
+  // per-version URLs (<hex>-...). Only our account can create hostnames under
+  // sourceerror.workers.dev. http://localhost on any port is always allowed.
+  "vars": {
+    "ALLOWED_ORIGINS": [
+      "https://crypto-markets-web.sourceerror.workers.dev",
+      "https://*-crypto-markets-web.sourceerror.workers.dev"
+    ]
+  },
+
   // The proxy uses 8787 locally.
   "dev": { "port": 8788 },
 
-  // No database_id: Wrangler creates the database on first deploy, and
-  // `wrangler dev` uses a local SQLite file under .wrangler/.
-  // Schema changes are files in migrations/ (`pnpm db:migrate` applies them).
+  // Created once with `wrangler d1 create`; the id is committed so every CI
+  // deploy targets the same database. Not a secret: it only works with an
+  // API token. `wrangler dev` uses a local SQLite file under .wrangler/.
+  // Schema changes are files in migrations/ (`pnpm db:migrate` applies them
+  // locally; the deploy workflow applies them remotely before deploying).
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "crypto-markets-api",
+      "database_id": "8112e446-db74-4ece-ad28-1a74a151aac7",
       "migrations_dir": "migrations"
     }
   ],
