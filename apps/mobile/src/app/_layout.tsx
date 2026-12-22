@@ -12,11 +12,13 @@ import {
   QueryClientProvider,
 } from "@tanstack/react-query";
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { AppState, Platform, useColorScheme } from "react-native";
 
 import { palettes } from "@/constants/theme";
+import { applyColorScheme, loadColorScheme } from "@/utils/theme-store";
 import { secureTokenStore } from "@/utils/token-store";
 
 // The app talks to our API proxy (apps/proxy), which holds the CoinGecko key.
@@ -68,7 +70,12 @@ function navigationTheme(scheme: "light" | "dark") {
   };
 }
 
+// Keep the (dark) splash up until the saved light/dark choice is applied, so
+// the app never shows one theme and then switches to the other.
+void SplashScreen.preventAutoHideAsync();
+
 export default function RootLayout() {
+  const [isThemeReady, setIsThemeReady] = useState(false);
   const scheme = useColorScheme() === "light" ? "light" : "dark";
   const colors = palettes[scheme];
 
@@ -81,6 +88,25 @@ export default function RootLayout() {
     });
     return () => subscription.remove();
   }, []);
+
+  // Reading the device takes milliseconds, so nothing waits on the network.
+  // If the read fails, follow the system setting rather than keep the splash.
+  useEffect(() => {
+    loadColorScheme()
+      .then((saved) => saved && applyColorScheme(saved))
+      .catch((error: unknown) => {
+        console.warn("Couldn't read the saved theme", error);
+      })
+      .finally(() => {
+        setIsThemeReady(true);
+        SplashScreen.hide();
+      });
+  }, []);
+
+  // Render nothing under the splash until then. setColorScheme updates the
+  // value useColorScheme reads at once, so the first real render is already
+  // in the right theme.
+  if (!isThemeReady) return null;
 
   return (
     <ApiClientProvider client={apiClient}>
